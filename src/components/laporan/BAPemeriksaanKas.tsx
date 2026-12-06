@@ -12,6 +12,7 @@ import {
   formatTanggalIndo
 } from '../../utils/formatters';
 import { Coins, Printer, CheckCircle2, RotateCcw } from 'lucide-react';
+import { KopSurat } from '../common/KopSurat';
 
 export const BAPemeriksaanKas: React.FC = () => {
   const {
@@ -178,22 +179,14 @@ export const BAPemeriksaanKas: React.FC = () => {
 
       {/* Official Printable BA Kas Document (Changelog v2.0.2: tanggal terbilang + font besar) */}
       <div className="bg-white p-8 rounded-xl border border-slate-200 shadow-xs print-container font-serif text-slate-900 text-xs space-y-4">
-        {/* Kop */}
-        <div className="text-center border-b-2 border-black pb-3">
-          <h4 className="font-bold text-xs uppercase tracking-wider">{schoolProfile.kopSuratDinas}</h4>
-          <h3 className="font-black text-sm uppercase tracking-wide">{schoolProfile.namaSekolah}</h3>
-          <p className="text-[10px] font-sans text-slate-700">
-            {schoolProfile.alamat}, {schoolProfile.kecamatan}, {schoolProfile.kabupaten}
-          </p>
-        </div>
-
-        {/* Title */}
-        <div className="text-center my-4">
-          <h2 className="font-black text-base uppercase underline decoration-2">
-            BERITA ACARA PEMERIKSAAN KAS
-          </h2>
-          <p className="font-sans text-xs mt-1">Nomor: 900 / 042 / BOSP-SMPN7 / 2026</p>
-        </div>
+        {/* Printable Official Kop */}
+        <KopSurat
+          schoolProfile={schoolProfile}
+          judulDokumen="BERITA ACARA PEMERIKSAAN KAS"
+          nomorDokumen="900 / 042 / BOSP-SMPN7 / 2026"
+          periodeDokumen={`Per Tanggal ${formatTanggalIndo(tglPemeriksaan)}`}
+          sumberDana="BOSP Reguler"
+        />
 
         {/* Tanggal Terbilang (Highlight Feature v2.0.2) */}
         <div className="p-4 bg-slate-50 border border-black rounded font-serif text-sm leading-relaxed text-slate-900 font-semibold italic">

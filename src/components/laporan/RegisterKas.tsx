@@ -7,6 +7,7 @@ import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { formatRupiah, terbilang, NAMA_BULAN } from '../../utils/formatters';
 import { FileCheck2, Printer } from 'lucide-react';
+import { KopSurat } from '../common/KopSurat';
 
 export const RegisterKas: React.FC = () => {
   const { schoolProfile, bkuTransactions, financialSummary } = useApp();
@@ -85,24 +86,13 @@ export const RegisterKas: React.FC = () => {
 
       {/* Printable Register Kas Document */}
       <div className="bg-white p-10 rounded-xl border border-slate-200 shadow-xs print-container font-serif text-slate-900 text-xs space-y-5 max-w-4xl mx-auto">
-        {/* Kop */}
-        <div className="text-center border-b-2 border-black pb-3">
-          <h4 className="font-bold text-xs uppercase tracking-wider">{schoolProfile.kopSuratDinas}</h4>
-          <h3 className="font-black text-sm uppercase tracking-wide">{schoolProfile.namaSekolah}</h3>
-          <p className="text-[10px] font-sans text-slate-700">
-            {schoolProfile.alamat}, {schoolProfile.kecamatan}, {schoolProfile.kabupaten}
-          </p>
-        </div>
-
-        {/* Title */}
-        <div className="text-center my-4">
-          <h2 className="font-black text-sm uppercase underline decoration-2">
-            REGISTER PENUTUPAN KAS
-          </h2>
-          <p className="font-sans text-xs mt-1">
-            Periode Bulan: <strong>{NAMA_BULAN[selectedBulan - 1]} Tahun {schoolProfile.tahunAnggaran}</strong>
-          </p>
-        </div>
+        {/* Printable Official Kop */}
+        <KopSurat
+          schoolProfile={schoolProfile}
+          judulDokumen="REGISTER PENUTUPAN KAS"
+          periodeDokumen={`Bulan ${NAMA_BULAN[selectedBulan - 1]} Tahun ${schoolProfile.tahunAnggaran}`}
+          sumberDana="BOSP Reguler"
+        />
 
         <p className="font-sans text-xs leading-relaxed text-justify">
           Pada akhir bulan <strong>{NAMA_BULAN[selectedBulan - 1]} {schoolProfile.tahunAnggaran}</strong>, Buku Kas Umum pada {schoolProfile.namaSekolah} ditutup oleh Bendahara BOSP dengan posisi keadaan kas sebagai berikut:

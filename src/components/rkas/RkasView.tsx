@@ -8,9 +8,11 @@ import { useApp } from '../../context/AppContext';
 import { RKASItem, ModeRKAS, SumberDana } from '../../types';
 import { formatRupiah, formatAngka, exportToExcel, NAMA_BULAN } from '../../utils/formatters';
 import { RkasModal } from './RkasModal';
+import { KopSurat } from '../common/KopSurat';
 import {
   Plus,
   FileSpreadsheet,
+  Sparkles,
   Download,
   Printer,
   Search,
@@ -32,7 +34,8 @@ export const RkasView: React.FC = () => {
     deleteRkasItem,
     modeRkas,
     setModeRkas,
-    schoolProfile
+    schoolProfile,
+    setCurrentTab
   } = useApp();
 
   const [formatTampilan, setFormatTampilan] = useState<FormatTampilan>('snp');
@@ -157,7 +160,7 @@ export const RkasView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Banner & Mode Selector */}
-      <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold text-slate-900 tracking-tight">
@@ -194,7 +197,7 @@ export const RkasView: React.FC = () => {
       </div>
 
       {/* RKAS Summary Cards with 50% Rule Indicator */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 no-print">
         {/* Total Pagu */}
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
@@ -260,7 +263,7 @@ export const RkasView: React.FC = () => {
       </div>
 
       {/* Control Bar: 4 Format Views, Filter, Search, Action Buttons */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-4">
+      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-4 no-print">
         {/* Top Row: 4 Format Tampilan Buttons */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
           <div>
@@ -290,7 +293,14 @@ export const RkasView: React.FC = () => {
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-2 self-start lg:self-end">
+          <div className="flex flex-wrap items-center gap-2 self-start lg:self-end">
+            <button
+              onClick={() => setCurrentTab('rkas_pbd')}
+              className="px-3.5 py-2 text-xs font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-xs"
+              title="Perencanaan Berbasis Data: Impor dari Rapor Pendidikan dan RAPBS"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-purple-600" /> Tarik RAPBS &amp; Rapor (PBD)
+            </button>
             <button
               onClick={handleExportExcel}
               className="px-3.5 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap"
@@ -347,16 +357,14 @@ export const RkasView: React.FC = () => {
 
       {/* Main Table: Rendered based on selected Format Tampilan */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden print-container">
-        {/* Printable Official Kop (Only prints when user clicks print) */}
-        <div className="hidden print:block p-6 text-center border-b-2 border-black">
-          <h2 className="text-sm font-bold uppercase">{schoolProfile.kopSuratDinas}</h2>
-          <h1 className="text-base font-extrabold uppercase">{schoolProfile.namaSekolah}</h1>
-          <p className="text-xs">{schoolProfile.alamat}, {schoolProfile.kecamatan}, {schoolProfile.kabupaten}</p>
-          <hr className="my-2 border-t-2 border-black" />
-          <h3 className="text-sm font-bold mt-2">
-            RENCANA KEGIATAN DAN ANGGARAN SEKOLAH (RKAS {modeRkas.toUpperCase()})
-          </h3>
-          <p className="text-xs">TAHUN ANGGARAN {schoolProfile.tahunAnggaran}</p>
+        {/* Printable Official Kop (Prints directly at the top) */}
+        <div className="hidden print:block p-6">
+          <KopSurat
+            schoolProfile={schoolProfile}
+            judulDokumen={`RENCANA KEGIATAN DAN ANGGARAN SEKOLAH (RKAS ${modeRkas.toUpperCase()})`}
+            periodeDokumen={`Tahun Anggaran ${schoolProfile.tahunAnggaran}`}
+            sumberDana={filterSumber === 'all' ? 'Semua Sumber Dana (BOSP)' : filterSumber}
+          />
         </div>
 
         {/* View 1: Format 8 Standar SNP */}

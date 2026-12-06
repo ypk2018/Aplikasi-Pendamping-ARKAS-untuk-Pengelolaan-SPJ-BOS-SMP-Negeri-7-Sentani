@@ -13,7 +13,9 @@ import {
   ModeRKAS,
   CashDenomination,
   BankReconciliationAdjustment,
-  PajakDetail
+  PajakDetail,
+  RaporPendidikanItem,
+  RapbsSebelumnyaItem
 } from '../types';
 import {
   INITIAL_SCHOOL_PROFILE,
@@ -22,10 +24,15 @@ import {
   INITIAL_MERGED_GROUPS,
   INITIAL_CASH_DENOMINATION
 } from '../data/initialData';
+import {
+  SAMPLE_RAPOR_PENDIDIKAN_PRIORITAS,
+  SAMPLE_RAPBS_SEBELUMNYA
+} from '../data/pbdInitialData';
 
 export type AppTab =
   | 'dashboard'
   | 'rkas'
+  | 'rkas_pbd'
   | 'bku_umum'
   | 'bku_tunai'
   | 'bku_bank'
@@ -48,8 +55,18 @@ interface AppContextType {
   addRkasItem: (item: Omit<RKASItem, 'id'>) => void;
   updateRkasItem: (id: string, item: Partial<RKASItem>) => void;
   deleteRkasItem: (id: string) => void;
+  importRkasItems: (items: RKASItem[], replaceAll?: boolean) => void;
   modeRkas: ModeRKAS;
   setModeRkas: (mode: ModeRKAS) => void;
+
+  // PBD: Rapor Pendidikan & RAPBS Sebelumnya
+  raporPendidikanItems: RaporPendidikanItem[];
+  setRaporPendidikanItems: React.Dispatch<React.SetStateAction<RaporPendidikanItem[]>>;
+  rapbsSebelumnyaItems: RapbsSebelumnyaItem[];
+  setRapbsSebelumnyaItems: React.Dispatch<React.SetStateAction<RapbsSebelumnyaItem[]>>;
+  applyPbdToRkas: (selectedRapor: RaporPendidikanItem[], selectedRapbs: RapbsSebelumnyaItem[], replaceAll?: boolean) => void;
+  loadSamplePbdData: () => void;
+
 
   bkuTransactions: BKUTransaction[];
   addBkuTransaction: (trx: Omit<BKUTransaction, 'id' | 'saldo'>) => void;
@@ -123,13 +140,36 @@ const STORAGE_KEYS = {
   CASH_DENOM: 'spenjuspj_cash_denom_v3',
   BANK_STMT: 'spenjuspj_bank_stmt_v3',
   BANK_ADJ: 'spenjuspj_bank_adj_v3',
-  ARKAS_STATUS: 'spenjuspj_arkas_status_v3'
+  ARKAS_STATUS: 'spenjuspj_arkas_status_v3',
+  RAPOR_ITEMS: 'spenjuspj_rapor_items_v3',
+  RAPBS_ITEMS: 'spenjuspj_rapbs_items_v3'
 };
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [schoolProfile, setSchoolProfile] = useState<SchoolProfile>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.PROFILE);
-    return saved ? JSON.parse(saved) : INITIAL_SCHOOL_PROFILE;
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (
+          !parsed.kopSuratDinas ||
+          parsed.kopSuratDinas.includes('JayapuraDinas') ||
+          parsed.kopSuratDinas.includes('BEKASI') ||
+          !parsed.kopSuratDinas.includes('\n')
+        ) {
+          parsed.kopSuratDinas = 'PEMERINTAH KABUPATEN JAYAPURA\nDINAS PENDIDIKAN';
+        }
+        if (parsed.kabupaten && parsed.kabupaten.includes('Bekasi')) {
+          parsed.kabupaten = 'Kab. Jayapura';
+          parsed.provinsi = 'Papua';
+          parsed.namaSekolah = 'SMP NEGERI 7 SENTANI';
+        }
+        return { ...INITIAL_SCHOOL_PROFILE, ...parsed };
+      } catch {
+        return INITIAL_SCHOOL_PROFILE;
+      }
+    }
+    return INITIAL_SCHOOL_PROFILE;
   });
 
   const [rkasItems, setRkasItems] = useState<RKASItem[]>(() => {
@@ -184,6 +224,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         };
   });
 
+  const [raporPendidikanItems, setRaporPendidikanItems] = useState<RaporPendidikanItem[]>(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.RAPOR_ITEMS);
+    return saved ? JSON.parse(saved) : SAMPLE_RAPOR_PENDIDIKAN_PRIORITAS;
+  });
+
+  const [rapbsSebelumnyaItems, setRapbsSebelumnyaItems] = useState<RapbsSebelumnyaItem[]>(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.RAPBS_ITEMS);
+    return saved ? JSON.parse(saved) : SAMPLE_RAPBS_SEBELUMNYA;
+  });
+
   // Save changes to localStorage
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(schoolProfile));
@@ -192,6 +242,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.RKAS, JSON.stringify(rkasItems));
   }, [rkasItems]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.RAPOR_ITEMS, JSON.stringify(raporPendidikanItems));
+  }, [raporPendidikanItems]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.RAPBS_ITEMS, JSON.stringify(rapbsSebelumnyaItems));
+  }, [rapbsSebelumnyaItems]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.BKU, JSON.stringify(bkuTransactions));
@@ -239,6 +297,84 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const deleteRkasItem = (id: string) => {
     setRkasItems((prev) => prev.filter((it) => it.id !== id));
+  };
+
+  const importRkasItems = (items: RKASItem[], replaceAll: boolean = true) => {
+    if (replaceAll) {
+      setRkasItems(items);
+    } else {
+      setRkasItems((prev) => [...prev, ...items]);
+    }
+  };
+
+  const loadSamplePbdData = () => {
+    setRaporPendidikanItems(SAMPLE_RAPOR_PENDIDIKAN_PRIORITAS);
+    setRapbsSebelumnyaItems(SAMPLE_RAPBS_SEBELUMNYA);
+  };
+
+  const applyPbdToRkas = (
+    selectedRapor: RaporPendidikanItem[],
+    selectedRapbs: RapbsSebelumnyaItem[],
+    replaceAll: boolean = true
+  ) => {
+    const generatedItems: RKASItem[] = [];
+
+    // 1. Process RAPBS items (Belanja Rutin Operasional Sekolah)
+    selectedRapbs.forEach((item, idx) => {
+      const factor = 1 + (item.penyesuaianPersen || 0) / 100;
+      const adjustedHarga = Math.round(item.hargaSatuan * factor);
+      const adjustedTotal = Math.round(item.total * factor);
+      const adjustedDist = item.distribusiBulan.map((val) => Math.round(val * factor));
+
+      generatedItems.push({
+        id: `RKAS-RAPBS-${Date.now().toString().slice(-4)}-${idx + 1}`,
+        kodeStandar: item.kodeStandar,
+        namaStandar: item.namaStandar,
+        kodeKegiatan: item.kodeKegiatan,
+        namaKegiatan: item.namaKegiatan,
+        kodeRekening: item.kodeRekening,
+        namaRekening: item.namaRekening,
+        uraian: item.uraian,
+        volume: item.volume,
+        satuan: item.satuan,
+        hargaSatuan: adjustedHarga,
+        total: adjustedTotal,
+        distribusiBulan: adjustedDist,
+        sumberDana: item.sumberDana || 'BOS Reguler',
+        kategoriBelanja: item.kategoriBelanja,
+        version: modeRkas
+      });
+    });
+
+    // 2. Process Rapor Pendidikan items (Intervensi Mutu PBD)
+    selectedRapor.forEach((item, idx) => {
+      const arkas = item.kegiatanArkas;
+      generatedItems.push({
+        id: `RKAS-PBD-${Date.now().toString().slice(-4)}-${idx + 1}`,
+        kodeStandar: arkas.kodeStandar,
+        namaStandar: arkas.namaStandar,
+        kodeKegiatan: arkas.kodeKegiatan,
+        namaKegiatan: `[PBD ${item.kodeIndikator}] ${arkas.namaKegiatan}`,
+        kodeRekening: arkas.kodeRekening,
+        namaRekening: arkas.namaRekening,
+        uraian: arkas.uraian,
+        volume: arkas.volume,
+        satuan: arkas.satuan,
+        hargaSatuan: arkas.hargaSatuan,
+        total: arkas.total,
+        distribusiBulan: arkas.distribusiBulan,
+        sumberDana: 'BOS Reguler',
+        kategoriBelanja: arkas.kategoriBelanja,
+        version: modeRkas
+      });
+    });
+
+    if (replaceAll) {
+      setRkasItems(generatedItems);
+    } else {
+      setRkasItems((prev) => [...prev, ...generatedItems]);
+    }
+    setCurrentTab('rkas');
   };
 
   // Recalculates running balance on all transactions sorted by date
@@ -503,8 +639,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         addRkasItem,
         updateRkasItem,
         deleteRkasItem,
+        importRkasItems,
         modeRkas,
         setModeRkas,
+        raporPendidikanItems,
+        setRaporPendidikanItems,
+        rapbsSebelumnyaItems,
+        setRapbsSebelumnyaItems,
+        applyPbdToRkas,
+        loadSamplePbdData,
         bkuTransactions,
         addBkuTransaction,
         updateBkuTransaction,

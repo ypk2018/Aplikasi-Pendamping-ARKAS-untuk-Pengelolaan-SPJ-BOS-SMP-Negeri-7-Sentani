@@ -7,6 +7,7 @@ import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { formatRupiah, terbilang, NAMA_BULAN } from '../../utils/formatters';
 import { Printer, ShieldCheck } from 'lucide-react';
+import { KopSurat } from '../common/KopSurat';
 
 export const SptjmReport: React.FC = () => {
   const { schoolProfile, bkuTransactions, rkasItems } = useApp();
@@ -119,22 +120,13 @@ export const SptjmReport: React.FC = () => {
 
       {/* Official Printable SPTJM Document */}
       <div className="bg-white p-10 rounded-xl border border-slate-200 shadow-xs print-container font-serif text-slate-900 text-xs space-y-5 max-w-4xl mx-auto">
-        {/* Kop */}
-        <div className="text-center border-b-2 border-black pb-3">
-          <h4 className="font-bold text-xs uppercase tracking-wider">{schoolProfile.kopSuratDinas}</h4>
-          <h3 className="font-black text-sm uppercase tracking-wide">{schoolProfile.namaSekolah}</h3>
-          <p className="text-[10px] font-sans text-slate-700">
-            {schoolProfile.alamat}, {schoolProfile.kecamatan}, {schoolProfile.kabupaten} - Telp: {schoolProfile.telepon}
-          </p>
-        </div>
-
-        {/* Title */}
-        <div className="text-center my-4">
-          <h2 className="font-black text-sm uppercase underline decoration-2">
-            SURAT PERNYATAAN TANGGUNG JAWAB MUTLAK (SPTJM)
-          </h2>
-          <p className="font-sans text-xs mt-1">Periode: <strong>{periodeText}</strong></p>
-        </div>
+        {/* Printable Official Kop */}
+        <KopSurat
+          schoolProfile={schoolProfile}
+          judulDokumen="SURAT PERNYATAAN TANGGUNG JAWAB MUTLAK (SPTJM)"
+          periodeDokumen={periodeText}
+          sumberDana="BOSP Reguler"
+        />
 
         <p className="font-sans text-xs leading-relaxed text-justify">
           Yang bertanda tangan di bawah ini:

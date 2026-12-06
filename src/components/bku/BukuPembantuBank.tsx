@@ -5,8 +5,9 @@
 
 import React, { useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
-import { formatRupiah, exportToExcel } from '../../utils/formatters';
+import { formatRupiah, exportToExcel, NAMA_BULAN } from '../../utils/formatters';
 import { Download, Printer, Landmark, ArrowUpRight, Scale } from 'lucide-react';
+import { KopSurat } from '../common/KopSurat';
 
 export const BukuPembantuBank: React.FC = () => {
   const {
@@ -73,7 +74,7 @@ export const BukuPembantuBank: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold text-slate-900 tracking-tight">
@@ -111,7 +112,7 @@ export const BukuPembantuBank: React.FC = () => {
       </div>
 
       {/* Summary KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 no-print">
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <span className="text-xs font-semibold text-slate-500 uppercase">Penerimaan Bank (BOS &amp; Bunga)</span>
           <div className="text-xl font-bold text-blue-600 font-mono mt-1">{formatRupiah(totals.debet)}</div>
@@ -128,6 +129,15 @@ export const BukuPembantuBank: React.FC = () => {
 
       {/* Table */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden print-container">
+        {/* Printable Official Kop (Directly at top of printed page) */}
+        <div className="hidden print:block p-6">
+          <KopSurat
+            schoolProfile={schoolProfile}
+            judulDokumen="BUKU PEMBANTU KAS BANK"
+            periodeDokumen={`Bulan ${selectedBulan === 'all' ? 'Januari s.d. Desember' : NAMA_BULAN[selectedBulan - 1]} Tahun ${schoolProfile.tahunAnggaran}`}
+            sumberDana={selectedSumberDana === 'all' ? 'Semua Sumber Dana (BOSP)' : selectedSumberDana}
+          />
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider border-b border-slate-200 font-bold">
@@ -176,6 +186,24 @@ export const BukuPembantuBank: React.FC = () => {
               </tr>
             </tfoot>
           </table>
+        </div>
+
+        {/* Printable Official Signatures */}
+        <div className="hidden print:grid grid-cols-2 gap-8 pt-8 px-8 pb-12 text-center text-xs font-sans">
+          <div>
+            <p>Mengetahui,</p>
+            <p className="font-semibold">Kepala {schoolProfile.namaSekolah}</p>
+            <div className="h-20"></div>
+            <p className="font-bold underline">{schoolProfile.kepalaSekolah.nama}</p>
+            <p>NIP. {schoolProfile.kepalaSekolah.nip}</p>
+          </div>
+          <div>
+            <p>{schoolProfile.kabupaten}, {new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+            <p className="font-semibold">Bendahara BOSP</p>
+            <div className="h-20"></div>
+            <p className="font-bold underline">{schoolProfile.bendaharaBos.nama}</p>
+            <p>NIP. {schoolProfile.bendaharaBos.nip}</p>
+          </div>
         </div>
       </div>
     </div>

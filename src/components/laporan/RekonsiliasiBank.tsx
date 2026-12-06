@@ -7,6 +7,7 @@ import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { formatRupiah, terbilang } from '../../utils/formatters';
 import { Scale, Printer, Plus, Trash2, CheckCircle2, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { KopSurat } from '../common/KopSurat';
 
 export const RekonsiliasiBank: React.FC = () => {
   const {
@@ -247,24 +248,13 @@ export const RekonsiliasiBank: React.FC = () => {
 
       {/* Official Printable Bank Reconciliation Statement */}
       <div className="bg-white p-8 rounded-xl border border-slate-200 shadow-xs print-container font-serif text-slate-900 text-xs space-y-4">
-        {/* Kop */}
-        <div className="text-center border-b-2 border-black pb-3">
-          <h4 className="font-bold text-xs uppercase tracking-wider">{schoolProfile.kopSuratDinas}</h4>
-          <h3 className="font-black text-sm uppercase tracking-wide">{schoolProfile.namaSekolah}</h3>
-          <p className="text-[10px] font-sans text-slate-700">
-            {schoolProfile.alamat}, {schoolProfile.kecamatan}, {schoolProfile.kabupaten}
-          </p>
-        </div>
-
-        {/* Title */}
-        <div className="text-center my-4">
-          <h2 className="font-black text-sm uppercase underline decoration-2">
-            LAPORAN REKONSILIASI BANK
-          </h2>
-          <p className="font-sans text-xs mt-1">
-            Rekening: <strong>{schoolProfile.rekeningBank.noRekening}</strong> pada <strong>{schoolProfile.rekeningBank.namaBank}</strong>
-          </p>
-        </div>
+        {/* Printable Official Kop */}
+        <KopSurat
+          schoolProfile={schoolProfile}
+          judulDokumen="LAPORAN REKONSILIASI BANK"
+          periodeDokumen={`Rekening ${schoolProfile.rekeningBank.noRekening} pada ${schoolProfile.rekeningBank.namaBank}`}
+          sumberDana="BOSP Reguler"
+        />
 
         {/* Statement Table */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 font-sans">

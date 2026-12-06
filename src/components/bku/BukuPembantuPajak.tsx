@@ -7,6 +7,7 @@ import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { formatRupiah, exportToExcel, formatTanggalIndo } from '../../utils/formatters';
 import { Download, Printer, Receipt, CheckCircle2, Clock, Check, X, ShieldCheck } from 'lucide-react';
+import { KopSurat } from '../common/KopSurat';
 
 interface TaxRow {
   transactionId: string;
@@ -139,7 +140,7 @@ export const BukuPembantuPajak: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold text-slate-900 tracking-tight">
@@ -171,7 +172,7 @@ export const BukuPembantuPajak: React.FC = () => {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 no-print">
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <span className="text-xs font-semibold text-slate-500 uppercase">Total Pemotongan Pajak</span>
           <div className="text-xl font-bold text-slate-900 font-mono mt-1">{formatRupiah(totals.totalPungutan)}</div>
@@ -200,7 +201,7 @@ export const BukuPembantuPajak: React.FC = () => {
       </div>
 
       {/* Filter toolbar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs no-print">
         <div className="flex items-center gap-2">
           <span className="text-slate-500">Filter Jenis Pajak:</span>
           {(['all', 'PPN', 'PPh 21', 'PPh 22', 'PPh 23'] as const).map((j) => (
@@ -238,6 +239,16 @@ export const BukuPembantuPajak: React.FC = () => {
 
       {/* Table */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden print-container">
+        {/* Printable Official Kop */}
+        <div className="hidden print:block p-6">
+          <KopSurat
+            schoolProfile={schoolProfile}
+            judulDokumen="BUKU PEMBANTU PAJAK"
+            periodeDokumen="Tahun Anggaran 2026"
+            sumberDana="BOSP Reguler"
+          />
+        </div>
+
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider border-b border-slate-200 font-bold">
@@ -330,6 +341,24 @@ export const BukuPembantuPajak: React.FC = () => {
               </tr>
             </tfoot>
           </table>
+        </div>
+
+        {/* Printable Signatures */}
+        <div className="hidden print:grid grid-cols-2 gap-8 text-center text-xs p-6 pt-10 font-sans">
+          <div>
+            <p>Mengetahui,</p>
+            <p className="font-semibold">Kepala Sekolah</p>
+            <div className="h-16"></div>
+            <p className="font-bold underline">{schoolProfile.kepalaSekolah?.nama || 'Maikel Paul Wally, S.Pd'}</p>
+            <p className="text-slate-600 font-mono text-[10px]">NIP. {schoolProfile.kepalaSekolah?.nip || '19781223 200312 1 006'}</p>
+          </div>
+          <div>
+            <p>{schoolProfile.kabupaten}, {new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+            <p className="font-semibold">Bendahara BOSP</p>
+            <div className="h-16"></div>
+            <p className="font-bold underline">{schoolProfile.bendaharaBos?.nama || 'Rahel Natalia Done, S.Pd'}</p>
+            <p className="text-slate-600 font-mono text-[10px]">NIP. {schoolProfile.bendaharaBos?.nip || '19881227 2024190 2 036'}</p>
+          </div>
         </div>
       </div>
 

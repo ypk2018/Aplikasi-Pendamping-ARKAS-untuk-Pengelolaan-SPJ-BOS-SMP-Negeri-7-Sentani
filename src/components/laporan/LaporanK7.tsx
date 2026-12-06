@@ -7,6 +7,7 @@ import React, { useState, useMemo } from 'react';
 import { useApp } from '../../context/AppContext';
 import { formatRupiah, exportToExcel } from '../../utils/formatters';
 import { BarChart3, Printer, Download, CheckCircle2 } from 'lucide-react';
+import { KopSurat } from '../common/KopSurat';
 
 const DAFTAR_SNP = [
   { kode: '01', nama: 'Standar Kompetensi Lulusan' },
@@ -20,7 +21,7 @@ const DAFTAR_SNP = [
 ];
 
 export const LaporanK7: React.FC = () => {
-  const { schoolProfile, rkasItems, bkuTransactions } = useApp();
+  const { schoolProfile, rkasItems, bkuTransactions, selectedSumberDana } = useApp();
   const [periodeTW, setPeriodeTW] = useState<1 | 2 | 3 | 4>(1);
 
   // Group real expenses by SNP component for K7
@@ -177,27 +178,13 @@ export const LaporanK7: React.FC = () => {
 
       {/* Printable Document K7 */}
       <div className="bg-white p-8 rounded-xl border border-slate-200 shadow-xs print-container font-serif text-slate-900 text-xs space-y-4">
-        {/* Kop */}
-        <div className="text-center border-b-2 border-black pb-3">
-          <h4 className="font-bold text-xs uppercase tracking-wider">{schoolProfile.kopSuratDinas}</h4>
-          <h3 className="font-black text-sm uppercase tracking-wide">{schoolProfile.namaSekolah}</h3>
-          <p className="text-[10px] font-sans text-slate-700">
-            {schoolProfile.alamat}, {schoolProfile.kecamatan}, {schoolProfile.kabupaten} - NPSN: {schoolProfile.npsn}
-          </p>
-        </div>
-
-        {/* Title */}
-        <div className="text-center my-4">
-          <span className="border border-black px-2 py-0.5 font-bold font-mono text-xs inline-block mb-1">
-            FORMULIR BOS-K7
-          </span>
-          <h2 className="font-black text-sm uppercase underline decoration-2">
-            LAPORAN REALISASI PENGGUNAAN DANA BOSP MENURUT 8 STANDAR NASIONAL PENDIDIKAN
-          </h2>
-          <p className="font-sans text-xs mt-1">
-            Periode: <strong>Triwulan {periodeTW}</strong> Tahun Anggaran <strong>{schoolProfile.tahunAnggaran}</strong>
-          </p>
-        </div>
+        {/* Printable Official Kop */}
+        <KopSurat
+          schoolProfile={schoolProfile}
+          judulDokumen="LAPORAN REALISASI PENGGUNAAN DANA BOSP MENURUT 8 STANDAR NASIONAL PENDIDIKAN (FORMULIR BOS-K7)"
+          periodeDokumen={`Periode: Triwulan ${periodeTW} Tahun Anggaran ${schoolProfile.tahunAnggaran}`}
+          sumberDana={selectedSumberDana === 'all' ? 'Gabungan BOSP' : selectedSumberDana}
+        />
 
         {/* Table */}
         <div className="overflow-x-auto font-sans">

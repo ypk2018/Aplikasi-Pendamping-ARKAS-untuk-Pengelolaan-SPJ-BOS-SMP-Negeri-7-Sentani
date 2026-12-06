@@ -8,6 +8,7 @@ import { useApp, AppTab } from '../../context/AppContext';
 import {
   LayoutDashboard,
   FileSpreadsheet,
+  Sparkles,
   BookOpen,
   Wallet,
   Landmark,
@@ -52,7 +53,13 @@ export const Sidebar: React.FC = () => {
     {
       title: 'PENGANGGARAN',
       items: [
-        { id: 'rkas', label: 'RKAS BOS', icon: FileSpreadsheet }
+        { id: 'rkas', label: 'RKAS BOS', icon: FileSpreadsheet },
+        {
+          id: 'rkas_pbd',
+          label: 'PBD: Rapor & RAPBS',
+          icon: Sparkles,
+          isNew: true
+        }
       ]
     },
     {

@@ -17,7 +17,7 @@ export const INITIAL_SCHOOL_PROFILE: SchoolProfile = {
   kodePos: '99352',
   telepon: '(021) 9077-1027',
   email: 'info@spenjusentani.sch.id',
-  kopSuratDinas: 'PEMERINTAH KABUPATEN JAYAPURA\DINAS PENDIDIKAN',
+  kopSuratDinas: 'PEMERINTAH KABUPATEN JAYAPURA\nDINAS PENDIDIKAN',
   kopSuratSekolah: 'UPTD SATUAN PENDIDIKAN FORMAL SMP NEGERI 7 SENTANI',
   kepalaSekolah: {
     nama: 'Maikel Paul Wally, S.Pd',

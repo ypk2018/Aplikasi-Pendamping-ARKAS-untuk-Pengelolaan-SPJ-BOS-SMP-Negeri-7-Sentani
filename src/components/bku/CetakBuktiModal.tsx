@@ -7,6 +7,7 @@ import React, { useState } from 'react';
 import { BKUTransaction, SchoolProfile } from '../../types';
 import { formatRupiah, terbilang, formatTanggalIndo } from '../../utils/formatters';
 import { X, Printer } from 'lucide-react';
+import { KopSurat } from '../common/KopSurat';
 
 interface CetakBuktiModalProps {
   isOpen: boolean;
@@ -81,21 +82,11 @@ export const CetakBuktiModal: React.FC<CetakBuktiModalProps> = ({
           {activeDoc === 'bpu' && (
             <div className="border-2 border-black p-6 space-y-4 text-xs">
               {/* Kop Header */}
-              <div className="text-center border-b-2 border-black pb-3">
-                <h4 className="font-bold text-[11px] uppercase tracking-wider">{schoolProfile.kopSuratDinas}</h4>
-                <h3 className="font-black text-sm uppercase tracking-wide">{schoolProfile.namaSekolah}</h3>
-                <p className="text-[10px] font-sans text-slate-700">
-                  {schoolProfile.alamat}, {schoolProfile.kecamatan}, {schoolProfile.kabupaten} - Telp: {schoolProfile.telepon}
-                </p>
-              </div>
-
-              {/* Title */}
-              <div className="text-center my-2">
-                <h2 className="font-extrabold text-sm uppercase underline decoration-2">
-                  BUKTI PENGELUARAN UANG (BPU)
-                </h2>
-                <p className="text-xs font-mono font-bold mt-1">Nomor Bukti: {transaction.noBukti}</p>
-              </div>
+              <KopSurat
+                schoolProfile={schoolProfile}
+                judulDokumen="BUKTI PENGELUARAN UANG (BPU)"
+                nomorDokumen={transaction.noBukti}
+              />
 
               {/* Data Fields */}
               <table className="w-full text-xs font-sans border-collapse">
@@ -220,24 +211,11 @@ export const CetakBuktiModal: React.FC<CetakBuktiModalProps> = ({
           {/* Document 2: Formulir A2 Kuitansi */}
           {activeDoc === 'a2' && (
             <div className="border border-slate-400 p-6 space-y-4 text-xs font-sans">
-              <div className="flex justify-between items-start border-b pb-2">
-                <div>
-                  <h4 className="font-bold text-xs">{schoolProfile.namaSekolah}</h4>
-                  <p className="text-[11px] text-slate-500">{schoolProfile.alamat}</p>
-                </div>
-                <div className="text-right">
-                  <span className="border border-black px-2 py-0.5 font-bold font-mono text-xs">
-                    FORMULIR BOS-K2 / A2
-                  </span>
-                  <p className="text-[10px] text-slate-500 mt-1">No. Bukti: {transaction.noBukti}</p>
-                </div>
-              </div>
-
-              <div className="text-center my-4">
-                <h2 className="font-black text-base uppercase tracking-wider underline">
-                  KUITANSI PEMBAYARAN
-                </h2>
-              </div>
+              <KopSurat
+                schoolProfile={schoolProfile}
+                judulDokumen="KUITANSI PEMBAYARAN (FORMULIR BOS-K2 / A2)"
+                nomorDokumen={transaction.noBukti}
+              />
 
               <div className="space-y-3 text-xs leading-relaxed">
                 <div className="flex">

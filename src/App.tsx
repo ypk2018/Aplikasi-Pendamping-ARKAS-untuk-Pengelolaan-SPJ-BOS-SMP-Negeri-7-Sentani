@@ -23,6 +23,7 @@ import { LaporanK7 } from './components/laporan/LaporanK7';
 import { RegisterKas } from './components/laporan/RegisterKas';
 import { KalkulatorPajak } from './components/utilitas/KalkulatorPajak';
 import { Pengaturan } from './components/pengaturan/Pengaturan';
+import { PbdRkasView } from './components/rkas/PbdRkasView';
 
 const AppContent: React.FC = () => {
   const { currentTab, setCurrentTab } = useApp();
@@ -38,6 +39,7 @@ const AppContent: React.FC = () => {
           <div className="max-w-7xl mx-auto">
             {currentTab === 'dashboard' && <Dashboard />}
             {currentTab === 'rkas' && <RkasView />}
+            {currentTab === 'rkas_pbd' && <PbdRkasView />}
             {currentTab === 'bku_umum' && <BkuGeneral />}
             {currentTab === 'bku_tunai' && <BukuPembantuTunai />}
             {currentTab === 'bku_bank' && <BukuPembantuBank />}

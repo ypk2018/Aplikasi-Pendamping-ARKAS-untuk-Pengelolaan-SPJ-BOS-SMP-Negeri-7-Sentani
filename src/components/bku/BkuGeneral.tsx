@@ -10,6 +10,7 @@ import { formatRupiah, formatAngka, exportToExcel, NAMA_BULAN, formatTanggalIndo
 import { BkuModal } from './BkuModal';
 import { CetakBuktiModal } from './CetakBuktiModal';
 import { GabungTransaksiModal } from './GabungTransaksiModal';
+import { KopSurat } from '../common/KopSurat';
 import {
   Plus,
   Download,
@@ -128,7 +129,7 @@ export const BkuGeneral: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Banner & Title */}
-      <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold text-slate-900 tracking-tight">
@@ -176,7 +177,7 @@ export const BkuGeneral: React.FC = () => {
       </div>
 
       {/* Summary KPI Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 no-print">
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
             Total Penerimaan (Debet)
@@ -215,7 +216,7 @@ export const BkuGeneral: React.FC = () => {
       </div>
 
       {/* Filter Toolbar: Bulan, Sumber Dana, Buku, Search */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3">
+      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3 no-print">
         {/* Row 1: Month Selector Bar */}
         <div className="flex items-center gap-1 overflow-x-auto pb-1">
           <span className="text-xs font-semibold text-slate-500 mr-2 whitespace-nowrap">
@@ -292,20 +293,14 @@ export const BkuGeneral: React.FC = () => {
 
       {/* Main BKU Table */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden print-container">
-        {/* Printable Official Kop */}
-        <div className="hidden print:block p-6 text-center border-b-2 border-black">
-          <h2 className="text-sm font-bold uppercase">{schoolProfile.kopSuratDinas}</h2>
-          <h1 className="text-base font-extrabold uppercase">{schoolProfile.namaSekolah}</h1>
-          <p className="text-xs">{schoolProfile.alamat}, {schoolProfile.kecamatan}, {schoolProfile.kabupaten}</p>
-          <hr className="my-2 border-t-2 border-black" />
-          <h3 className="text-sm font-bold mt-2">BUKU KAS UMUM (BKU)</h3>
-          <p className="text-xs">
-            Bulan:{' '}
-            {selectedBulan === 'all'
-              ? 'Januari s.d. Desember'
-              : NAMA_BULAN[selectedBulan - 1]}{' '}
-            {schoolProfile.tahunAnggaran}
-          </p>
+        {/* Printable Official Kop (Directly at top of printed page) */}
+        <div className="hidden print:block p-6">
+          <KopSurat
+            schoolProfile={schoolProfile}
+            judulDokumen="BUKU KAS UMUM (BKU)"
+            periodeDokumen={`Bulan ${selectedBulan === 'all' ? 'Januari s.d. Desember' : NAMA_BULAN[selectedBulan - 1]} Tahun ${schoolProfile.tahunAnggaran}`}
+            sumberDana={selectedSumberDana === 'all' ? 'Semua Sumber Dana (BOSP)' : selectedSumberDana}
+          />
         </div>
 
         <div className="overflow-x-auto">

@@ -141,3 +141,52 @@ export interface BankReconciliationAdjustment {
   nominal: number;
   tipe: 'tambah_buku' | 'kurang_buku' | 'tambah_bank' | 'kurang_bank';
 }
+
+export interface RaporPendidikanItem {
+  id: string;
+  kodeIndikator: string; // e.g. "A.1"
+  namaIndikator: string; // e.g. "Kemampuan Literasi"
+  skor: number;
+  capaian: 'Kurang' | 'Sedang' | 'Baik';
+  akarMasalah: string;
+  inspirasiBenahi: string;
+  kegiatanArkas: {
+    kodeStandar: string;
+    namaStandar: string;
+    kodeKegiatan: string;
+    namaKegiatan: string;
+    kodeRekening: string;
+    namaRekening: string;
+    uraian: string;
+    volume: number;
+    satuan: string;
+    hargaSatuan: number;
+    total: number;
+    kategoriBelanja: 'Belanja Pegawai' | 'Belanja Barang dan Jasa' | 'Belanja Modal';
+    distribusiBulan: number[];
+  };
+  isSelected: boolean;
+}
+
+export interface RapbsSebelumnyaItem {
+  id: string;
+  tahun: number; // e.g. 2025
+  posBelanja: string;
+  kodeStandar: string;
+  namaStandar: string;
+  kodeKegiatan: string;
+  namaKegiatan: string;
+  kodeRekening: string;
+  namaRekening: string;
+  uraian: string;
+  volume: number;
+  satuan: string;
+  hargaSatuan: number;
+  total: number;
+  kategoriBelanja: 'Belanja Pegawai' | 'Belanja Barang dan Jasa' | 'Belanja Modal';
+  sumberDana: SumberDana;
+  distribusiBulan: number[];
+  penyesuaianPersen: number; // 0, 5, 10
+  isSelected: boolean;
+}
+
