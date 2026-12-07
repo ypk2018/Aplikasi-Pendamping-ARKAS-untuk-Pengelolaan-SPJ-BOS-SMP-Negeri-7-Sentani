@@ -58,7 +58,8 @@ export const Sidebar: React.FC = () => {
           id: 'rkas_pbd',
           label: 'PBD: Rapor & RAPBS',
           icon: Sparkles,
-          isNew: true
+          badge: '6 Berkas',
+          badgeColor: 'amber'
         }
       ]
     },

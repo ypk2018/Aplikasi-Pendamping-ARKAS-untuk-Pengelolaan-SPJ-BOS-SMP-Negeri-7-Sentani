@@ -22,12 +22,17 @@ export const INITIAL_SCHOOL_PROFILE: SchoolProfile = {
   kepalaSekolah: {
     nama: 'Maikel Paul Wally, S.Pd',
     nip: '19781223 200312 1 006',
-    jabatan: 'Kepala Sekolah'
+    jabatan: 'Kepala Sekolah',
+    pangkat: 'Pembina / IV.a',
+    noHpWa: '0812-4829-1082'
   },
   bendaharaBos: {
     nama: 'Rahel Natalia Done, S.Pd',
     nip: '19881227 2024190 2 036',
-    jabatan: 'Bendahara BOSP'
+    jabatan: 'Bendahara BOSP',
+    pangkat: 'Penata Muda / III.a',
+    noHpWa: '0821-9877-3310',
+    statusKepegawaian: 'PNS'
   },
   pemegangBarang: {
     nama: 'Hendra Gunawan, S.Kom',
@@ -40,7 +45,16 @@ export const INITIAL_SCHOOL_PROFILE: SchoolProfile = {
     noRekening: '0023489102001',
     atasNama: 'BOS SMP NEGERI 7 SENTANI'
   },
-  tahunAnggaran: 2026
+  tahunAnggaran: 2026,
+  nomorWhatsAppKepsek: '0812-4829-1082',
+  nomorWhatsAppBendahara: '0821-9877-3310',
+  skBendahara: {
+    nomorSk: '800 / 014 / SK-BOSP / DISDIK / 2026',
+    tanggalSk: '2026-01-05',
+    tmtBerlaku: '2026-01-01',
+    pejabatPenetap: 'Kepala Dinas Pendidikan Kabupaten Jayapura',
+    statusAsn: 'PNS'
+  }
 };
 
 export const INITIAL_RKAS_ITEMS: RKASItem[] = [

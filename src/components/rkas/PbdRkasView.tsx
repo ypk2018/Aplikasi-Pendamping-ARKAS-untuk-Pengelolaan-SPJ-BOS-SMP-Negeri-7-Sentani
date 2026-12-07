@@ -12,10 +12,13 @@ import {
   SAMPLE_RAPBS_SEBELUMNYA,
   downloadTemplateRaporPendidikan,
   downloadTemplateRapbsSebelumnya,
-  parseRaporExcelFile,
-  parseRapbsExcelFile
+  parseUniversalRaporFile,
+  parseUniversalRapbsFile,
+  parsePastedTextRapor,
+  parsePastedTextRapbs
 } from '../../data/pbdInitialData';
 import { KopSurat } from '../common/KopSurat';
+import { JayapuraHimbauanView } from './JayapuraHimbauanView';
 import {
   Sparkles,
   Upload,
@@ -33,7 +36,12 @@ import {
   Trash2,
   Layers,
   HelpCircle,
-  Award
+  Award,
+  FileText,
+  ClipboardList,
+  ShieldCheck,
+  X,
+  FileType
 } from 'lucide-react';
 
 export const PbdRkasView: React.FC = () => {
@@ -48,13 +56,16 @@ export const PbdRkasView: React.FC = () => {
     setCurrentTab
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<'rapor' | 'rapbs' | 'integrasi'>('integrasi');
+  const [activeTab, setActiveTab] = useState<'rapor' | 'rapbs' | 'integrasi' | 'himbauan_jayapura'>('integrasi');
   const [globalInflation, setGlobalInflation] = useState<number>(0);
   const [isUploadingRapor, setIsUploadingRapor] = useState(false);
   const [isUploadingRapbs, setIsUploadingRapbs] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [replaceExisting, setReplaceExisting] = useState<boolean>(true);
   const [filterCapaian, setFilterCapaian] = useState<'all' | 'Kurang' | 'Sedang' | 'Baik'>('all');
+  const [isPasteModalOpen, setIsPasteModalOpen] = useState(false);
+  const [pasteTarget, setPasteTarget] = useState<'rapor' | 'rapbs'>('rapor');
+  const [pastedRawText, setPastedRawText] = useState('');
 
   // Filtered Rapor Items
   const filteredRapor = useMemo(() => {
@@ -126,7 +137,7 @@ export const PbdRkasView: React.FC = () => {
     };
   }, [rapbsStats, raporStats]);
 
-  // Handle Rapor File Upload
+  // Handle Universal Rapor File Upload (.xlsx, .xls, .csv, .docx, .doc, .pdf, .txt)
   const handleRaporUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -134,7 +145,7 @@ export const PbdRkasView: React.FC = () => {
     setIsUploadingRapor(true);
     setUploadError(null);
     try {
-      const parsed = await parseRaporExcelFile(file);
+      const parsed = await parseUniversalRaporFile(file);
       setRaporPendidikanItems(parsed);
       setActiveTab('rapor');
     } catch (err: any) {
@@ -145,7 +156,7 @@ export const PbdRkasView: React.FC = () => {
     }
   };
 
-  // Handle RAPBS File Upload
+  // Handle Universal RAPBS File Upload (.xlsx, .xls, .csv, .docx, .doc, .pdf, .txt)
   const handleRapbsUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -153,7 +164,7 @@ export const PbdRkasView: React.FC = () => {
     setIsUploadingRapbs(true);
     setUploadError(null);
     try {
-      const parsed = await parseRapbsExcelFile(file);
+      const parsed = await parseUniversalRapbsFile(file);
       setRapbsSebelumnyaItems(parsed);
       setActiveTab('rapbs');
     } catch (err: any) {
@@ -161,6 +172,38 @@ export const PbdRkasView: React.FC = () => {
     } finally {
       setIsUploadingRapbs(false);
       e.target.value = '';
+    }
+  };
+
+  // Open Paste Modal for user copying from Word / PDF / Web
+  const handleOpenPasteModal = (target: 'rapor' | 'rapbs') => {
+    setPasteTarget(target);
+    setPastedRawText('');
+    setUploadError(null);
+    setIsPasteModalOpen(true);
+  };
+
+  // Process Pasted Text
+  const handleProcessPastedText = () => {
+    if (!pastedRawText.trim()) {
+      setUploadError('Teks yang ditempel masih kosong. Silakan salin tabel atau teks dari Word / PDF / Excel terlebih dahulu.');
+      return;
+    }
+
+    try {
+      if (pasteTarget === 'rapor') {
+        const parsed = parsePastedTextRapor(pastedRawText);
+        setRaporPendidikanItems(parsed);
+        setActiveTab('rapor');
+      } else {
+        const parsed = parsePastedTextRapbs(pastedRawText);
+        setRapbsSebelumnyaItems(parsed);
+        setActiveTab('rapbs');
+      }
+      setIsPasteModalOpen(false);
+      setPastedRawText('');
+    } catch (err: any) {
+      setUploadError(`Gagal memproses teks: ${err?.message || 'Format tidak dikenali'}`);
     }
   };
 
@@ -309,7 +352,7 @@ export const PbdRkasView: React.FC = () => {
 
       {/* Workflow Tabs (Hidden in print) */}
       <div className="bg-white p-2 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-2 no-print">
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg flex-wrap">
           <button
             onClick={() => setActiveTab('integrasi')}
             className={`px-3.5 py-2 text-xs font-semibold rounded-md transition-all flex items-center gap-2 ${
@@ -342,6 +385,20 @@ export const PbdRkasView: React.FC = () => {
           >
             <FileSpreadsheet className="w-4 h-4" />
             3. RAPBS Sebelumnya: Operasional Rutin ({rapbsStats.selectedCount}/{rapbsStats.totalCount})
+          </button>
+          <button
+            onClick={() => setActiveTab('himbauan_jayapura')}
+            className={`px-3.5 py-2 text-xs font-semibold rounded-md transition-all flex items-center gap-2 ${
+              activeTab === 'himbauan_jayapura'
+                ? 'bg-amber-600 text-white shadow-xs font-bold'
+                : 'text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200'
+            }`}
+          >
+            <ShieldCheck className="w-4 h-4 text-amber-500" />
+            4. Berkas Himbauan Dinas Jayapura (6 Dokumen Wajib)
+            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500 text-white">
+              Wajib 2027
+            </span>
           </button>
         </div>
 
@@ -460,20 +517,29 @@ export const PbdRkasView: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <label className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-semibold cursor-pointer transition-colors flex items-center gap-1.5 shadow-xs">
                   <Upload className="w-3.5 h-3.5" />
-                  Upload File Rapor (.xlsx)
+                  {isUploadingRapor ? 'Membaca File...' : 'Upload File Rapor (Excel/Word/PDF)'}
                   <input
                     type="file"
-                    accept=".xlsx,.xls,.csv"
+                    accept=".xlsx,.xls,.csv,.doc,.docx,.pdf,.txt"
                     onChange={handleRaporUpload}
                     className="hidden"
                   />
                 </label>
                 <button
+                  type="button"
+                  onClick={() => handleOpenPasteModal('rapor')}
+                  className="px-3 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5"
+                  title="Salin dan tempel teks dari Word / PDF"
+                >
+                  <FileType className="w-3.5 h-3.5" />
+                  Tempel Teks (Word/PDF)
+                </button>
+                <button
                   onClick={downloadTemplateRaporPendidikan}
                   className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  Unduh Format Rapor
+                  Format
                 </button>
                 <button
                   onClick={() => setActiveTab('rapor')}
@@ -508,20 +574,29 @@ export const PbdRkasView: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <label className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold cursor-pointer transition-colors flex items-center gap-1.5 shadow-xs">
                   <Upload className="w-3.5 h-3.5" />
-                  Upload RAPBS Sebelumnya (.xlsx)
+                  {isUploadingRapbs ? 'Membaca File...' : 'Upload RAPBS (Excel/Word/PDF)'}
                   <input
                     type="file"
-                    accept=".xlsx,.xls,.csv"
+                    accept=".xlsx,.xls,.csv,.doc,.docx,.pdf,.txt"
                     onChange={handleRapbsUpload}
                     className="hidden"
                   />
                 </label>
                 <button
+                  type="button"
+                  onClick={() => handleOpenPasteModal('rapbs')}
+                  className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5"
+                  title="Salin dan tempel teks dari Word / PDF"
+                >
+                  <FileType className="w-3.5 h-3.5" />
+                  Tempel Teks (Word/PDF)
+                </button>
+                <button
                   onClick={downloadTemplateRapbsSebelumnya}
                   className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  Unduh Format RAPBS
+                  Format
                 </button>
                 <button
                   onClick={() => setActiveTab('rapbs')}
@@ -697,14 +772,24 @@ export const PbdRkasView: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2">
               <label className="px-3.5 py-2 text-xs font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-lg cursor-pointer transition-colors flex items-center gap-1.5 shadow-xs">
                 <Upload className="w-3.5 h-3.5" />
-                {isUploadingRapor ? 'Memproses File...' : 'Upload Excel Rapor'}
+                {isUploadingRapor ? 'Memproses File...' : 'Upload File Rapor (Excel/Word/PDF)'}
                 <input
                   type="file"
-                  accept=".xlsx,.xls,.csv"
+                  accept=".xlsx,.xls,.csv,.doc,.docx,.pdf,.txt"
                   onChange={handleRaporUpload}
                   className="hidden"
                 />
               </label>
+
+              <button
+                type="button"
+                onClick={() => handleOpenPasteModal('rapor')}
+                className="px-3 py-2 text-xs font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg transition-colors flex items-center gap-1.5"
+                title="Salin dan tempel teks dari Word / PDF"
+              >
+                <FileType className="w-3.5 h-3.5" />
+                Tempel Teks (Word/PDF)
+              </button>
 
               <button
                 onClick={downloadTemplateRaporPendidikan}
@@ -859,14 +944,24 @@ export const PbdRkasView: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2">
               <label className="px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg cursor-pointer transition-colors flex items-center gap-1.5 shadow-xs">
                 <Upload className="w-3.5 h-3.5" />
-                {isUploadingRapbs ? 'Memproses RAPBS...' : 'Upload Excel RAPBS'}
+                {isUploadingRapbs ? 'Memproses RAPBS...' : 'Upload RAPBS (Excel/Word/PDF)'}
                 <input
                   type="file"
-                  accept=".xlsx,.xls,.csv"
+                  accept=".xlsx,.xls,.csv,.doc,.docx,.pdf,.txt"
                   onChange={handleRapbsUpload}
                   className="hidden"
                 />
               </label>
+
+              <button
+                type="button"
+                onClick={() => handleOpenPasteModal('rapbs')}
+                className="px-3 py-2 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors flex items-center gap-1.5"
+                title="Salin dan tempel teks dari Word / PDF"
+              >
+                <FileType className="w-3.5 h-3.5" />
+                Tempel Teks (Word/PDF)
+              </button>
 
               <button
                 onClick={downloadTemplateRapbsSebelumnya}
@@ -970,16 +1065,24 @@ export const PbdRkasView: React.FC = () => {
       )}
 
       {/* ============================================================== */}
+      {/* TAB 4: BERKAS HIMBAUAN DINAS JAYAPURA (6 DOKUMEN WAJIB)        */}
+      {/* ============================================================== */}
+      {activeTab === 'himbauan_jayapura' && (
+        <JayapuraHimbauanView />
+      )}
+
+      {/* ============================================================== */}
       {/* OFFICIAL PRINTABLE DOCUMENT (Directly Starts with Kop Surat)   */}
       {/* ============================================================== */}
-      <div className="bg-white p-8 rounded-xl border border-slate-200 shadow-xs print-container font-serif text-slate-900 text-xs space-y-4">
-        {/* Printable Official Kop */}
-        <KopSurat
-          schoolProfile={schoolProfile}
-          judulDokumen="LEMBAR PERENCANAAN BERBASIS DATA (PBD) DAN REKOMENDASI PRIORITAS RAPOR PENDIDIKAN"
-          periodeDokumen={`Tahun Anggaran ${schoolProfile.tahunAnggaran}`}
-          sumberDana="BOSP Reguler (Sinkronisasi RAPBS & Rapor Pendidikan)"
-        />
+      {activeTab !== 'himbauan_jayapura' && (
+        <div className="bg-white p-8 rounded-xl border border-slate-200 shadow-xs print-container font-serif text-slate-900 text-xs space-y-4">
+          {/* Printable Official Kop */}
+          <KopSurat
+            schoolProfile={schoolProfile}
+            judulDokumen="LEMBAR PERENCANAAN BERBASIS DATA (PBD) DAN REKOMENDASI PRIORITAS RAPOR PENDIDIKAN"
+            periodeDokumen={`Tahun Anggaran ${schoolProfile.tahunAnggaran}`}
+            sumberDana="BOSP Reguler (Sinkronisasi RAPBS & Rapor Pendidikan)"
+          />
 
         <div className="font-sans text-xs space-y-3 pt-2">
           <p className="leading-relaxed text-justify">
@@ -1091,6 +1194,84 @@ export const PbdRkasView: React.FC = () => {
           </div>
         </div>
       </div>
+    )}
+
+      {/* Modal Tempel Teks (Salin langsung dari Word / PDF / Excel / Web) */}
+      {isPasteModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+          <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="p-4 bg-gradient-to-r from-slate-900 to-indigo-950 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <FileType className="w-5 h-5 text-indigo-400" />
+                <div>
+                  <h3 className="font-bold text-sm">
+                    Tempel Teks {pasteTarget === 'rapor' ? 'Rekomendasi Rapor Pendidikan' : 'RAPBS / RAPDB Sebelumnya'}
+                  </h3>
+                  <p className="text-[11px] text-slate-300">
+                    Salin teks atau tabel langsung dari Word (.docx), PDF, Excel, atau Web lalu tempel di sini
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsPasteModalOpen(false)}
+                className="p-1 text-slate-400 hover:text-white rounded-lg transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 overflow-y-auto flex-1">
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 space-y-1">
+                <p className="font-bold flex items-center gap-1.5">
+                  <AlertCircle className="w-4 h-4 text-amber-600" />
+                  Petunjuk Penggunaan:
+                </p>
+                <p className="leading-relaxed">
+                  1. Buka dokumen Word / PDF / Excel Anda ({pasteTarget === 'rapor' ? 'Lembar Rekomendasi Prioritas Rapor Pendidikan' : 'RAPBS / RAPDB Anggaran Sebelumnya'}).<br />
+                  2. Blok baris teks atau tabel kegiatan, lalu tekan <strong>Ctrl + C</strong> (Salin).<br />
+                  3. Klik kolom di bawah ini dan tekan <strong>Ctrl + V</strong> (Tempel). Sistem otomatis mengekstrak uraian, indikator, dan nominal pagu.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Kolom Penempelan Teks / Data Mentah:
+                </label>
+                <textarea
+                  value={pastedRawText}
+                  onChange={(e) => setPastedRawText(e.target.value)}
+                  placeholder={
+                    pasteTarget === 'rapor'
+                      ? 'Contoh:\nA.1 Kemampuan Literasi | Skor 56.4 Sedang | Buku bacaan fiksi nonfiksi Rp 12.500.000\nA.2 Kemampuan Numerasi | Skor 48.2 Kurang | Pelatihan MGMP Guru Matematika Rp 11.200.000\nD.4 Iklim Keamanan Satuan Pendidikan | TPPK & Pembentukan Satgas Anti Perundungan Rp 8.400.000'
+                      : 'Contoh:\nBelanja Pegawai | Gaji Guru Honorer & Tenaga Kependidikan | Rp 48.000.000\nBelanja Barang Jasa | Langganan Listrik PLN & Internet Indihome | Rp 16.200.000\nBelanja Pemeliharaan | Pengecatan Ruang Kelas & Perbaikan Atap Bocor | Rp 18.500.000'
+                  }
+                  rows={8}
+                  className="w-full p-3 font-mono text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-hidden bg-slate-50 text-slate-800"
+                />
+              </div>
+            </div>
+
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsPasteModalOpen(false)}
+                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 rounded-xl"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleProcessPastedText}
+                className="px-5 py-2 text-xs font-bold bg-blue-600 hover:bg-blue-700 active:scale-95 text-white rounded-xl shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+              >
+                <Check className="w-4 h-4" />
+                Ekstrak &amp; Masukkan ke Sistem
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -11,6 +11,9 @@ export interface Pejabat {
   nama: string;
   nip: string;
   jabatan?: string;
+  pangkat?: string;
+  noHpWa?: string;
+  statusKepegawaian?: 'PNS' | 'PPPK' | 'Non-ASN';
 }
 
 export interface BankAccount {
@@ -20,10 +23,18 @@ export interface BankAccount {
   atasNama: string;
 }
 
+export interface SkBendaharaBos {
+  nomorSk: string;
+  tanggalSk: string;
+  tmtBerlaku: string;
+  pejabatPenetap: string;
+  statusAsn: 'PNS' | 'PPPK' | 'Non-ASN';
+}
+
 export interface SchoolProfile {
   npsn: string;
   namaSekolah: string;
-  jenjang: 'SD' | 'SMP' | 'SMA' | 'SMK';
+  jenjang: 'PAUD' | 'SD' | 'SMP' | 'SMA' | 'SMK' | 'PKBM';
   alamat: string;
   kelurahan: string;
   kecamatan: string;
@@ -40,6 +51,10 @@ export interface SchoolProfile {
   pemegangBarang: Pejabat; // Added in v2.0.4
   rekeningBank: BankAccount;
   tahunAnggaran: number;
+  // Himbauan Kemendikdasmen & Dinas Jayapura 2026/2027
+  nomorWhatsAppKepsek?: string;
+  nomorWhatsAppBendahara?: string;
+  skBendahara?: SkBendaharaBos;
 }
 
 export interface RKASItem {
