@@ -6,7 +6,7 @@
 import { SchoolProfile, RKASItem, BKUTransaction, MergedGroup } from '../types';
 
 export const INITIAL_SCHOOL_PROFILE: SchoolProfile = {
-  npsn: '60721984',
+  npsn: '60300163',
   namaSekolah: 'SMP NEGERI 7 SENTANI',
   jenjang: 'SMP',
   alamat: 'Jl. BTN Sosial BPD Gunung',
@@ -31,12 +31,12 @@ export const INITIAL_SCHOOL_PROFILE: SchoolProfile = {
     nip: '19881227 2024190 2 036',
     jabatan: 'Bendahara BOSP',
     pangkat: 'Penata Muda / III.a',
-    noHpWa: '0821-9877-3310',
+    noHpWa: '0812-4036-9961',
     statusKepegawaian: 'PNS'
   },
   pemegangBarang: {
-    nama: 'Hendra Gunawan, S.Kom',
-    nip: '19890315 201502 1 003',
+    nama: 'Joice Dike, S.Pd',
+    nip: '------',
     jabatan: 'Pengurus / Pemegang Barang'
   },
   rekeningBank: {
@@ -47,12 +47,12 @@ export const INITIAL_SCHOOL_PROFILE: SchoolProfile = {
   },
   tahunAnggaran: 2026,
   nomorWhatsAppKepsek: '0812-4829-1082',
-  nomorWhatsAppBendahara: '0821-9877-3310',
+  nomorWhatsAppBendahara: '0812-4036-9961',
   skBendahara: {
-    nomorSk: '800 / 014 / SK-BOSP / DISDIK / 2026',
+    nomorSk: '421.3 / ...... / ...... / 2026',
     tanggalSk: '2026-01-05',
     tmtBerlaku: '2026-01-01',
-    pejabatPenetap: 'Kepala Dinas Pendidikan Kabupaten Jayapura',
+    pejabatPenetap: 'Kepala SMP Negeri 7 Sentani',
     statusAsn: 'PNS'
   }
 };
