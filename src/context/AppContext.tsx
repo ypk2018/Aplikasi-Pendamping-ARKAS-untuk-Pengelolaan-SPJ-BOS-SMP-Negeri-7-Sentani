@@ -15,7 +15,9 @@ import {
   BankReconciliationAdjustment,
   PajakDetail,
   RaporPendidikanItem,
-  RapbsSebelumnyaItem
+  RapbsSebelumnyaItem,
+  PaguAnggaran1Tahun,
+  KomiteSekolah
 } from '../types';
 import {
   INITIAL_SCHOOL_PROFILE,
@@ -26,13 +28,15 @@ import {
 } from '../data/initialData';
 import {
   SAMPLE_RAPOR_PENDIDIKAN_PRIORITAS,
-  SAMPLE_RAPBS_SEBELUMNYA
+  SAMPLE_RAPBS_SEBELUMNYA,
+  sortAndHarmonizeRkas
 } from '../data/pbdInitialData';
 
 export type AppTab =
   | 'dashboard'
   | 'rkas'
   | 'rkas_pbd'
+  | 'pagu_anggaran'
   | 'bku_umum'
   | 'bku_tunai'
   | 'bku_bank'
@@ -51,6 +55,7 @@ export type AppTab =
 interface AppContextType {
   schoolProfile: SchoolProfile;
   updateSchoolProfile: (profile: Partial<SchoolProfile>) => void;
+  updatePaguAnggaran: (pagu: Partial<PaguAnggaran1Tahun>) => void;
   rkasItems: RKASItem[];
   addRkasItem: (item: Omit<RKASItem, 'id'>) => void;
   updateRkasItem: (id: string, item: Partial<RKASItem>) => void;
@@ -283,6 +288,59 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setSchoolProfile((prev) => ({ ...prev, ...profile }));
   };
 
+  const updatePaguAnggaran = (pagu: Partial<PaguAnggaran1Tahun>) => {
+    setSchoolProfile((prev) => {
+      const currentPagu = prev.paguAnggaran || {
+        tahunAnggaran: prev.tahunAnggaran || 2026,
+        jumlahSiswa: 180,
+        unitCostPerSiswa: 1160000,
+        paguBosReguler: 208800000,
+        paguBosKinerja: 0,
+        paguBosAfirmasi: 0,
+        silpaTahunLalu: 0,
+        totalPaguDefinitif: 208800000,
+        persentaseTahap1: 50,
+        nominalTahap1: 104400000,
+        persentaseTahap2: 50,
+        nominalTahap2: 104400000,
+        nomorSuratKeputusan: `421.3 / 028 / SK-PAGU / DISDIK / ${prev.tahunAnggaran || 2026}`,
+        tanggalPenetapan: `${prev.tahunAnggaran || 2026}-01-08`,
+        tempatPenetapan: 'Sentani'
+      };
+      const mergedPagu: PaguAnggaran1Tahun = {
+        ...currentPagu,
+        ...pagu
+      };
+
+      if (
+        pagu.jumlahSiswa !== undefined ||
+        pagu.unitCostPerSiswa !== undefined ||
+        pagu.paguBosReguler !== undefined ||
+        pagu.paguBosKinerja !== undefined ||
+        pagu.paguBosAfirmasi !== undefined ||
+        pagu.silpaTahunLalu !== undefined
+      ) {
+        const reguler = pagu.paguBosReguler !== undefined 
+          ? pagu.paguBosReguler 
+          : mergedPagu.jumlahSiswa * mergedPagu.unitCostPerSiswa;
+        mergedPagu.paguBosReguler = reguler;
+        mergedPagu.totalPaguDefinitif =
+          reguler +
+          (mergedPagu.paguBosKinerja || 0) +
+          (mergedPagu.paguBosAfirmasi || 0) +
+          (mergedPagu.silpaTahunLalu || 0);
+
+        const p1 = mergedPagu.persentaseTahap1 || 50;
+        mergedPagu.nominalTahap1 = Math.round((mergedPagu.totalPaguDefinitif * p1) / 100);
+        mergedPagu.nominalTahap2 = mergedPagu.totalPaguDefinitif - mergedPagu.nominalTahap1;
+      }
+      return {
+        ...prev,
+        paguAnggaran: mergedPagu
+      };
+    });
+  };
+
   const addRkasItem = (item: Omit<RKASItem, 'id'>) => {
     const newItem: RKASItem = {
       ...item,
@@ -317,62 +375,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     selectedRapbs: RapbsSebelumnyaItem[],
     replaceAll: boolean = true
   ) => {
-    const generatedItems: RKASItem[] = [];
-
-    // 1. Process RAPBS items (Belanja Rutin Operasional Sekolah)
-    selectedRapbs.forEach((item, idx) => {
-      const factor = 1 + (item.penyesuaianPersen || 0) / 100;
-      const adjustedHarga = Math.round(item.hargaSatuan * factor);
-      const adjustedTotal = Math.round(item.total * factor);
-      const adjustedDist = item.distribusiBulan.map((val) => Math.round(val * factor));
-
-      generatedItems.push({
-        id: `RKAS-RAPBS-${Date.now().toString().slice(-4)}-${idx + 1}`,
-        kodeStandar: item.kodeStandar,
-        namaStandar: item.namaStandar,
-        kodeKegiatan: item.kodeKegiatan,
-        namaKegiatan: item.namaKegiatan,
-        kodeRekening: item.kodeRekening,
-        namaRekening: item.namaRekening,
-        uraian: item.uraian,
-        volume: item.volume,
-        satuan: item.satuan,
-        hargaSatuan: adjustedHarga,
-        total: adjustedTotal,
-        distribusiBulan: adjustedDist,
-        sumberDana: item.sumberDana || 'BOS Reguler',
-        kategoriBelanja: item.kategoriBelanja,
-        version: modeRkas
-      });
-    });
-
-    // 2. Process Rapor Pendidikan items (Intervensi Mutu PBD)
-    selectedRapor.forEach((item, idx) => {
-      const arkas = item.kegiatanArkas;
-      generatedItems.push({
-        id: `RKAS-PBD-${Date.now().toString().slice(-4)}-${idx + 1}`,
-        kodeStandar: arkas.kodeStandar,
-        namaStandar: arkas.namaStandar,
-        kodeKegiatan: arkas.kodeKegiatan,
-        namaKegiatan: `[PBD ${item.kodeIndikator}] ${arkas.namaKegiatan}`,
-        kodeRekening: arkas.kodeRekening,
-        namaRekening: arkas.namaRekening,
-        uraian: arkas.uraian,
-        volume: arkas.volume,
-        satuan: arkas.satuan,
-        hargaSatuan: arkas.hargaSatuan,
-        total: arkas.total,
-        distribusiBulan: arkas.distribusiBulan,
-        sumberDana: 'BOS Reguler',
-        kategoriBelanja: arkas.kategoriBelanja,
-        version: modeRkas
-      });
-    });
+    const harmonized = sortAndHarmonizeRkas(selectedRapor, selectedRapbs, modeRkas);
 
     if (replaceAll) {
-      setRkasItems(generatedItems);
+      setRkasItems(harmonized);
     } else {
-      setRkasItems((prev) => [...prev, ...generatedItems]);
+      setRkasItems((prev) => [...prev, ...harmonized]);
     }
     setCurrentTab('rkas');
   };
@@ -635,6 +643,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       value={{
         schoolProfile,
         updateSchoolProfile,
+        updatePaguAnggaran,
         rkasItems,
         addRkasItem,
         updateRkasItem,

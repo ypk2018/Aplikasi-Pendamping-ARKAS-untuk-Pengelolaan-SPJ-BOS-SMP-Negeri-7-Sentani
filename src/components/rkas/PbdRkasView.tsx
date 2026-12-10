@@ -41,7 +41,8 @@ import {
   ClipboardList,
   ShieldCheck,
   X,
-  FileType
+  FileType,
+  Wallet
 } from 'lucide-react';
 
 export const PbdRkasView: React.FC = () => {
@@ -63,17 +64,57 @@ export const PbdRkasView: React.FC = () => {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [replaceExisting, setReplaceExisting] = useState<boolean>(true);
   const [filterCapaian, setFilterCapaian] = useState<'all' | 'Kurang' | 'Sedang' | 'Baik'>('all');
+  const [filterJenisDokumen, setFilterJenisDokumen] = useState<'all' | 'laporan_rapor' | 'rekom_keseluruhan' | 'rekom_prioritas'>('all');
   const [isPasteModalOpen, setIsPasteModalOpen] = useState(false);
   const [pasteTarget, setPasteTarget] = useState<'rapor' | 'rapbs'>('rapor');
   const [pastedRawText, setPastedRawText] = useState('');
 
-  // Filtered Rapor Items
+  // Filtered Rapor Items by Capaian & Jenis Dokumen
   const filteredRapor = useMemo(() => {
     return raporPendidikanItems.filter((item) => {
-      if (filterCapaian === 'all') return true;
-      return item.capaian === filterCapaian;
+      const matchCapaian = filterCapaian === 'all' || item.capaian === filterCapaian;
+      const itemJenis = item.jenisDokumen || 'rekom_prioritas';
+      const matchJenis = filterJenisDokumen === 'all' || itemJenis === filterJenisDokumen;
+      return matchCapaian && matchJenis;
     });
-  }, [raporPendidikanItems, filterCapaian]);
+  }, [raporPendidikanItems, filterCapaian, filterJenisDokumen]);
+
+  // Statistics per Category (Laporan Rapor, Rekom Keseluruhan, Rekom Prioritas)
+  const categoryStats = useMemo(() => {
+    const getStats = (jenis: 'laporan_rapor' | 'rekom_keseluruhan' | 'rekom_prioritas') => {
+      const items = raporPendidikanItems.filter((i) => (i.jenisDokumen || 'rekom_prioritas') === jenis);
+      const selected = items.filter((i) => i.isSelected);
+      const totalPagu = selected.reduce((sum, i) => sum + i.kegiatanArkas.total, 0);
+      return {
+        total: items.length,
+        selected: selected.length,
+        totalPagu,
+        allSelected: items.length > 0 && selected.length === items.length,
+        noneSelected: selected.length === 0
+      };
+    };
+
+    return {
+      laporan: getStats('laporan_rapor'),
+      keseluruhan: getStats('rekom_keseluruhan'),
+      prioritas: getStats('rekom_prioritas')
+    };
+  }, [raporPendidikanItems]);
+
+  // Toggle all items in a specific category
+  const toggleCategorySelection = (jenis: 'laporan_rapor' | 'rekom_keseluruhan' | 'rekom_prioritas') => {
+    const stats = categoryStats[jenis === 'laporan_rapor' ? 'laporan' : jenis === 'rekom_keseluruhan' ? 'keseluruhan' : 'prioritas'];
+    const targetState = !stats.allSelected;
+    setRaporPendidikanItems((prev) =>
+      prev.map((item) => {
+        const itemCat = item.jenisDokumen || 'rekom_prioritas';
+        if (itemCat === jenis) {
+          return { ...item, isSelected: targetState };
+        }
+        return item;
+      })
+    );
+  };
 
   // Totals for Rapor Mutu Items
   const raporStats = useMemo(() => {
@@ -802,32 +843,219 @@ export const PbdRkasView: React.FC = () => {
                 onClick={() => {
                   setRaporPendidikanItems((prev) => prev.map((i) => ({ ...i, isSelected: true })));
                 }}
-                className="px-3 py-2 text-xs font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 rounded-lg"
+                className="px-3 py-2 text-xs font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 rounded-lg cursor-pointer"
               >
                 Pilih Semua
               </button>
             </div>
           </div>
 
-          {/* Filter Bar */}
-          <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-xs flex items-center gap-2 text-xs">
-            <span className="text-slate-500 font-medium">Filter Capaian:</span>
-            {(['all', 'Kurang', 'Sedang', 'Baik'] as const).map((cap) => (
+          {/* Centangan 3 Bagian Dokumen Rapor Pendidikan */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-bold text-xs uppercase tracking-wider text-slate-700">
+                  Pilihan Dokumen Rapor Pendidikan untuk Masuk ke ARKAS:
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Gunakan centangan untuk menentukan bagian mana yang akan disinkronkan ke Kertas Kerja ARKAS
+                </p>
+              </div>
+              <span className="text-xs font-bold text-purple-800 bg-purple-50 px-2.5 py-1 rounded-lg border border-purple-200">
+                {raporStats.selectedCount} / {raporStats.totalCount} Kegiatan Terpilih
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* 1. Laporan Rapor */}
+              <div
+                onClick={() => toggleCategorySelection('laporan_rapor')}
+                className={`p-4 rounded-xl border-2 transition-all cursor-pointer ${
+                  categoryStats.laporan.allSelected
+                    ? 'bg-blue-50/80 border-blue-500 shadow-xs ring-1 ring-blue-300'
+                    : categoryStats.laporan.selected > 0
+                    ? 'bg-blue-50/40 border-blue-300'
+                    : 'bg-white border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={categoryStats.laporan.allSelected}
+                      onChange={() => {}}
+                      className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer pointer-events-none"
+                    />
+                    <h4 className="font-bold text-xs text-slate-900 uppercase tracking-wide">
+                      1. Laporan Rapor
+                    </h4>
+                  </div>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800">
+                    {categoryStats.laporan.selected} / {categoryStats.laporan.total} Dipilih
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-600 mt-2 leading-relaxed">
+                  Indikator capaian Asesmen Nasional (A.1 s.d E.3) untuk dimasukkan ke kegiatan ARKAS.
+                </p>
+                <div className="mt-3 pt-2 border-t border-slate-200/80 flex items-center justify-between text-[11px]">
+                  <span className="text-slate-500 font-medium">Pagu Terpilih:</span>
+                  <span className="font-mono font-bold text-blue-700">{formatRupiah(categoryStats.laporan.totalPagu)}</span>
+                </div>
+              </div>
+
+              {/* 2. Rekomendasi Keseluruhan */}
+              <div
+                onClick={() => toggleCategorySelection('rekom_keseluruhan')}
+                className={`p-4 rounded-xl border-2 transition-all cursor-pointer ${
+                  categoryStats.keseluruhan.allSelected
+                    ? 'bg-indigo-50/80 border-indigo-500 shadow-xs ring-1 ring-indigo-300'
+                    : categoryStats.keseluruhan.selected > 0
+                    ? 'bg-indigo-50/40 border-indigo-300'
+                    : 'bg-white border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={categoryStats.keseluruhan.allSelected}
+                      onChange={() => {}}
+                      className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer pointer-events-none"
+                    />
+                    <h4 className="font-bold text-xs text-slate-900 uppercase tracking-wide">
+                      2. Rekom Keseluruhan
+                    </h4>
+                  </div>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">
+                    {categoryStats.keseluruhan.selected} / {categoryStats.keseluruhan.total} Dipilih
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-600 mt-2 leading-relaxed">
+                  Seluruh program pembenahan mutu (Kombel guru, alat peraga, P5, TPPK, dan digitalisasi).
+                </p>
+                <div className="mt-3 pt-2 border-t border-slate-200/80 flex items-center justify-between text-[11px]">
+                  <span className="text-slate-500 font-medium">Pagu Terpilih:</span>
+                  <span className="font-mono font-bold text-indigo-700">{formatRupiah(categoryStats.keseluruhan.totalPagu)}</span>
+                </div>
+              </div>
+
+              {/* 3. Rekomendasi Prioritas */}
+              <div
+                onClick={() => toggleCategorySelection('rekom_prioritas')}
+                className={`p-4 rounded-xl border-2 transition-all cursor-pointer ${
+                  categoryStats.prioritas.allSelected
+                    ? 'bg-purple-50/80 border-purple-500 shadow-xs ring-1 ring-purple-300'
+                    : categoryStats.prioritas.selected > 0
+                    ? 'bg-purple-50/40 border-purple-300'
+                    : 'bg-white border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={categoryStats.prioritas.allSelected}
+                      onChange={() => {}}
+                      className="w-4 h-4 rounded text-purple-600 focus:ring-purple-500 cursor-pointer pointer-events-none"
+                    />
+                    <h4 className="font-bold text-xs text-slate-900 uppercase tracking-wide">
+                      3. Rekom Prioritas
+                    </h4>
+                  </div>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-100 text-purple-800">
+                    {categoryStats.prioritas.selected} / {categoryStats.prioritas.total} Dipilih
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-600 mt-2 leading-relaxed">
+                  Intervensi prioritas utama mendesak (Buku literasi, workshop numerasi, ramah anak).
+                </p>
+                <div className="mt-3 pt-2 border-t border-slate-200/80 flex items-center justify-between text-[11px]">
+                  <span className="text-slate-500 font-medium">Pagu Terpilih:</span>
+                  <span className="font-mono font-bold text-purple-700">{formatRupiah(categoryStats.prioritas.totalPagu)}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Notification and Quick Link to Pagu 1 Tahun */}
+            <div className="p-3 bg-gradient-to-r from-purple-50 via-indigo-50 to-emerald-50 border border-purple-200/80 rounded-xl text-xs text-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-2xs">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-purple-600 shrink-0" />
+                <span className="leading-relaxed">
+                  <strong>Penyelarasan Cerdas:</strong> Pilih salah satu atau centang seluruhnya dari Rapor Pendidikan. Saat diterapkan, sistem otomatis menyortirnya secara berurutan dengan <strong>RAPBS Sebelumnya</strong> berdasarkan 8 Standar SNP (01-08) dan Kode Rekening.
+                </span>
+              </div>
               <button
-                key={cap}
-                onClick={() => setFilterCapaian(cap)}
-                className={`px-3 py-1 rounded-md font-medium transition-all ${
-                  filterCapaian === cap
+                onClick={() => setCurrentTab('pagu_anggaran')}
+                className="px-3.5 py-1.5 text-xs font-bold text-emerald-950 bg-emerald-300 hover:bg-emerald-200 border border-emerald-400 rounded-lg shrink-0 flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
+              >
+                <Wallet className="w-3.5 h-3.5 text-emerald-900" />
+                Atur Pagu Anggaran 1 Tahun &rarr;
+              </button>
+            </div>
+          </div>
+
+          {/* Filter Bar (Jenis Dokumen & Capaian) */}
+          <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-slate-500 font-semibold">Tampilkan Bagian:</span>
+              <button
+                onClick={() => setFilterJenisDokumen('all')}
+                className={`px-3 py-1 rounded-md font-medium transition-all cursor-pointer ${
+                  filterJenisDokumen === 'all'
+                    ? 'bg-slate-900 text-white font-semibold'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                Semua ({raporPendidikanItems.length})
+              </button>
+              <button
+                onClick={() => setFilterJenisDokumen('rekom_prioritas')}
+                className={`px-3 py-1 rounded-md font-medium transition-all cursor-pointer ${
+                  filterJenisDokumen === 'rekom_prioritas'
                     ? 'bg-purple-600 text-white font-semibold'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
-                {cap === 'all' ? 'Semua Indikator' : cap}
+                Rekom Prioritas ({categoryStats.prioritas.total})
               </button>
-            ))}
-            <span className="text-slate-400 ml-auto">
-              Total Pagu Mutu Terpilih: <strong className="text-purple-700 font-mono">{formatRupiah(raporStats.totalPaguMutu)}</strong>
-            </span>
+              <button
+                onClick={() => setFilterJenisDokumen('rekom_keseluruhan')}
+                className={`px-3 py-1 rounded-md font-medium transition-all cursor-pointer ${
+                  filterJenisDokumen === 'rekom_keseluruhan'
+                    ? 'bg-indigo-600 text-white font-semibold'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                Rekom Keseluruhan ({categoryStats.keseluruhan.total})
+              </button>
+              <button
+                onClick={() => setFilterJenisDokumen('laporan_rapor')}
+                className={`px-3 py-1 rounded-md font-medium transition-all cursor-pointer ${
+                  filterJenisDokumen === 'laporan_rapor'
+                    ? 'bg-blue-600 text-white font-semibold'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                Laporan Rapor ({categoryStats.laporan.total})
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-slate-500 font-semibold">Filter Capaian:</span>
+              {(['all', 'Kurang', 'Sedang', 'Baik'] as const).map((cap) => (
+                <button
+                  key={cap}
+                  onClick={() => setFilterCapaian(cap)}
+                  className={`px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer ${
+                    filterCapaian === cap
+                      ? 'bg-purple-600 text-white font-semibold'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {cap === 'all' ? 'Semua' : cap}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Cards of Rapor Prioritas */}
@@ -865,6 +1093,21 @@ export const PbdRkasView: React.FC = () => {
                             {item.kodeIndikator}
                           </span>
                           <h3 className="font-bold text-slate-900 text-sm">{item.namaIndikator}</h3>
+                          {item.jenisDokumen === 'laporan_rapor' && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800 border border-blue-200">
+                              Laporan Rapor
+                            </span>
+                          )}
+                          {item.jenisDokumen === 'rekom_keseluruhan' && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 border border-indigo-200">
+                              Rekom Keseluruhan
+                            </span>
+                          )}
+                          {(!item.jenisDokumen || item.jenisDokumen === 'rekom_prioritas') && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-200">
+                              Rekom Prioritas
+                            </span>
+                          )}
                           <span className={`text-[11px] font-bold px-2 py-0.5 rounded border ${badgeColor}`}>
                             Capaian: {item.capaian} ({item.skor}/100)
                           </span>

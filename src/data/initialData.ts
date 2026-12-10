@@ -34,6 +34,13 @@ export const INITIAL_SCHOOL_PROFILE: SchoolProfile = {
     noHpWa: '0812-4036-9961',
     statusKepegawaian: 'PNS'
   },
+  komiteSekolah: {
+    nama: 'Simon Suebu, S.Sos',
+    jabatan: 'Ketua Komite SMP Negeri 7 Sentani',
+    pekerjaan: 'Tokoh Masyarakat / Pemerhati Pendidikan',
+    alamat: 'Sentani, Kab. Jayapura',
+    noHpWa: '0813-4421-9988'
+  },
   pemegangBarang: {
     nama: 'Joice Dike, S.Pd',
     nip: '------',
@@ -48,12 +55,30 @@ export const INITIAL_SCHOOL_PROFILE: SchoolProfile = {
   tahunAnggaran: 2026,
   nomorWhatsAppKepsek: '0812-4829-1082',
   nomorWhatsAppBendahara: '0812-4036-9961',
+  nomorWhatsAppKomite: '0813-4421-9988',
   skBendahara: {
     nomorSk: '421.3 / ...... / ...... / 2026',
     tanggalSk: '2026-01-05',
     tmtBerlaku: '2026-01-01',
     pejabatPenetap: 'Kepala SMP Negeri 7 Sentani',
     statusAsn: 'PNS'
+  },
+  paguAnggaran: {
+    tahunAnggaran: 2026,
+    jumlahSiswa: 180,
+    unitCostPerSiswa: 1160000,
+    paguBosReguler: 208800000,
+    paguBosKinerja: 0,
+    paguBosAfirmasi: 0,
+    silpaTahunLalu: 0,
+    totalPaguDefinitif: 208800000,
+    persentaseTahap1: 50,
+    nominalTahap1: 104400000,
+    persentaseTahap2: 50,
+    nominalTahap2: 104400000,
+    nomorSuratKeputusan: '421.3 / 028 / SK-PAGU / DISDIK / 2026',
+    tanggalPenetapan: '2026-01-08',
+    tempatPenetapan: 'Sentani'
   }
 };
 

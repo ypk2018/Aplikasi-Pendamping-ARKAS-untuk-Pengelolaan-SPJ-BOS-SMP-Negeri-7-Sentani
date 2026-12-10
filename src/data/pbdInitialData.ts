@@ -3,14 +3,19 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { RaporPendidikanItem, RapbsSebelumnyaItem } from '../types';
+import { RaporPendidikanItem, RapbsSebelumnyaItem, RKASItem, ModeRKAS } from '../types';
 import * as XLSX from 'xlsx';
 
-export const SAMPLE_RAPOR_PENDIDIKAN_PRIORITAS: RaporPendidikanItem[] = [
+export const SAMPLE_RAPOR_PENDIDIKAN_SEMUA: RaporPendidikanItem[] = [
+  // =========================================================================
+  // KATEGORI 1: REKOMENDASI PRIORITAS (Prioritas Utama Intervensi Mutu)
+  // =========================================================================
   {
-    id: 'RAPOR-01',
+    id: 'RAPOR-PRIO-01',
+    jenisDokumen: 'rekom_prioritas',
     kodeIndikator: 'A.1',
     namaIndikator: 'Kemampuan Literasi',
+    subDimensi: 'Kompetensi Membaca Teks Informasi dan Sastra',
     skor: 56.4,
     capaian: 'Sedang',
     akarMasalah: 'Kompetensi membaca teks informasi dan teks sastra peserta didik masih rendah di bawah kompetensi minimum nasional.',
@@ -33,9 +38,11 @@ export const SAMPLE_RAPOR_PENDIDIKAN_PRIORITAS: RaporPendidikanItem[] = [
     isSelected: true
   },
   {
-    id: 'RAPOR-02',
+    id: 'RAPOR-PRIO-02',
+    jenisDokumen: 'rekom_prioritas',
     kodeIndikator: 'A.2',
     namaIndikator: 'Kemampuan Numerasi',
+    subDimensi: 'Domain Geometri, Aljabar dan Data Ketidakpastian',
     skor: 48.2,
     capaian: 'Kurang',
     akarMasalah: 'Domain geometri, bilangan, dan aljabar belum dipahami secara kontekstual oleh sebagian besar siswa kelas VII-IX.',
@@ -58,9 +65,11 @@ export const SAMPLE_RAPOR_PENDIDIKAN_PRIORITAS: RaporPendidikanItem[] = [
     isSelected: true
   },
   {
-    id: 'RAPOR-03',
+    id: 'RAPOR-PRIO-03',
+    jenisDokumen: 'rekom_prioritas',
     kodeIndikator: 'A.3',
     namaIndikator: 'Karakter (Profil Pelajar Pancasila)',
+    subDimensi: 'Gotong Royong dan Kreativitas Siswa',
     skor: 62.1,
     capaian: 'Sedang',
     akarMasalah: 'Dimensi Gotong Royong dan Kreativitas memerlukan pembiasaan terstruktur melalui kegiatan kokurikuler kontekstual.',
@@ -83,9 +92,11 @@ export const SAMPLE_RAPOR_PENDIDIKAN_PRIORITAS: RaporPendidikanItem[] = [
     isSelected: true
   },
   {
-    id: 'RAPOR-04',
+    id: 'RAPOR-PRIO-04',
+    jenisDokumen: 'rekom_prioritas',
     kodeIndikator: 'D.1',
     namaIndikator: 'Kualitas Pembelajaran',
+    subDimensi: 'Manajemen Kelas dan Pembelajaran Berdiferensiasi',
     skor: 58.6,
     capaian: 'Sedang',
     akarMasalah: 'Penerapan metode asesmen awal dan pembelajaran berdiferensiasi di ruang kelas masih belum merata di antara para pendidik.',
@@ -108,9 +119,11 @@ export const SAMPLE_RAPOR_PENDIDIKAN_PRIORITAS: RaporPendidikanItem[] = [
     isSelected: true
   },
   {
-    id: 'RAPOR-05',
+    id: 'RAPOR-PRIO-05',
+    jenisDokumen: 'rekom_prioritas',
     kodeIndikator: 'D.4',
     namaIndikator: 'Iklim Keamanan Satuan Pendidikan',
+    subDimensi: 'Pencegahan Perundungan dan Hukuman Fisik',
     skor: 64.8,
     capaian: 'Sedang',
     akarMasalah: 'Perlu sosialisasi penguatan perlindungan anak dan mekanisme pelaporan Tim Pencegahan dan Penanganan Kekerasan (TPPK).',
@@ -132,14 +145,128 @@ export const SAMPLE_RAPOR_PENDIDIKAN_PRIORITAS: RaporPendidikanItem[] = [
     },
     isSelected: true
   },
+
+  // =========================================================================
+  // KATEGORI 2: REKOMENDASI KESELURUHAN (Seluruh Rencana Pembenahan Mutu)
+  // =========================================================================
   {
-    id: 'RAPOR-06',
-    kodeIndikator: 'D.8',
-    namaIndikator: 'Iklim Kebhinekaan',
+    id: 'RAPOR-KES-01',
+    jenisDokumen: 'rekom_keseluruhan',
+    kodeIndikator: 'Benahi 1',
+    namaIndikator: 'Peningkatan Kompetensi GTK melalui Komunitas Belajar (Kombel)',
+    subDimensi: 'Komunitas Belajar Dalam Sekolah & Antar Sekolah',
+    skor: 54.0,
+    capaian: 'Sedang',
+    akarMasalah: 'Aktivitas refleksi guru dalam Kombel sekolah belum terjadwal secara rutin dan konsisten.',
+    inspirasiBenahi: 'Pengaktifan jadwal Kombel mingguan untuk membedah modul ajar, asesmen awal, dan analisis hasil belajar murid.',
+    kegiatanArkas: {
+      kodeStandar: '05',
+      namaStandar: 'Standar Pendidik dan Tenaga Kependidikan',
+      kodeKegiatan: '05.03.02',
+      namaKegiatan: 'Fasilitasi Pertemuan Komunitas Belajar Guru (Kombel) Berkelanjutan',
+      kodeRekening: '5.1.02.01.01.0052',
+      namaRekening: 'Belanja Makanan dan Minuman Kegiatan Kombel Guru',
+      uraian: 'Snack rapat Kombel bulanan (32 Guru x 10 Bulan)',
+      volume: 320,
+      satuan: 'Kotak',
+      hargaSatuan: 20000,
+      total: 6400000,
+      kategoriBelanja: 'Belanja Barang dan Jasa',
+      distribusiBulan: [640000, 640000, 640000, 640000, 640000, 640000, 640000, 640000, 640000, 640000, 0, 0]
+    },
+    isSelected: true
+  },
+  {
+    id: 'RAPOR-KES-02',
+    jenisDokumen: 'rekom_keseluruhan',
+    kodeIndikator: 'Benahi 2',
+    namaIndikator: 'Pengadaan Sarana & Alat Peraga Pembelajaran IPA dan Matematika',
+    subDimensi: 'Ketersediaan Media Ajar Konkret dan Eksploratif',
+    skor: 51.5,
+    capaian: 'Kurang',
+    akarMasalah: 'Praktikum sains dan visualisasi konsep matematika terhambat kurangnya KIT alat peraga laboratorium.',
+    inspirasiBenahi: 'Penyediaan KIT praktikum IPA mandiri dan alat peraga bangun ruang matematika interaktif.',
+    kegiatanArkas: {
+      kodeStandar: '07',
+      namaStandar: 'Standar Sarana dan Prasarana',
+      kodeKegiatan: '07.02.04',
+      namaKegiatan: 'Pengadaan Alat Praktik Pembelajaran Sains & Matematika Siswa',
+      kodeRekening: '5.2.02.08.01.0005',
+      namaRekening: 'Belanja Modal Alat Peraga IPA / Matematika',
+      uraian: 'KIT Optik, KIT Magnetik, Mikroskop Siswa, dan Model Bangun Ruang Geometri',
+      volume: 2,
+      satuan: 'Set KIT Lengkap',
+      hargaSatuan: 4750000,
+      total: 9500000,
+      kategoriBelanja: 'Belanja Modal',
+      distribusiBulan: [0, 0, 9500000, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    isSelected: true
+  },
+  {
+    id: 'RAPOR-KES-03',
+    jenisDokumen: 'rekom_keseluruhan',
+    kodeIndikator: 'Benahi 3',
+    namaIndikator: 'Penguatan Evaluasi & Asesmen Formatif Berbasis TIK',
+    subDimensi: 'Pemanfaatan Platform Digital untuk Evaluasi Belajar',
+    skor: 59.2,
+    capaian: 'Sedang',
+    akarMasalah: 'Pengelolaan soal ulangan dan asesmen berkala belum terintegrasi secara digital efisien.',
+    inspirasiBenahi: 'Penyelenggaraan Asesmen Sumatif / Formatif Berbasis Komputer & Chromebook sekolah.',
+    kegiatanArkas: {
+      kodeStandar: '03',
+      namaStandar: 'Standar Proses',
+      kodeKegiatan: '03.03.01',
+      namaKegiatan: 'Pelaksanaan Asesmen Tengah Semester & Akhir Semester Berbasis Digital',
+      kodeRekening: '5.1.02.01.01.0026',
+      namaRekening: 'Belanja Penggandaan Lembar Akun dan Token Asesmen',
+      uraian: 'Token ujian, kartu login peserta ANBK / STS, dan honor proktor teknisi asesmen',
+      volume: 1,
+      satuan: 'Paket Kegiatan',
+      hargaSatuan: 4200000,
+      total: 4200000,
+      kategoriBelanja: 'Belanja Barang dan Jasa',
+      distribusiBulan: [0, 0, 2100000, 0, 0, 0, 0, 0, 2100000, 0, 0, 0]
+    },
+    isSelected: true
+  },
+  {
+    id: 'RAPOR-KES-04',
+    jenisDokumen: 'rekom_keseluruhan',
+    kodeIndikator: 'Benahi 4',
+    namaIndikator: 'Fasilitasi Sekolah Ramah Anak & Satuan Tugas TPPK',
+    subDimensi: 'Tata Kelola Pengaduan dan Perlindungan Murid',
+    skor: 65.0,
+    capaian: 'Sedang',
+    akarMasalah: 'Alur pelaporan tindak kekerasan belum tersosialisasi menyeluruh ke orang tua murid dan komite.',
+    inspirasiBenahi: 'Rapat koordinasi komite sekolah dan orang tua murid mengenai perlindungan anak di sekolah.',
+    kegiatanArkas: {
+      kodeStandar: '08',
+      namaStandar: 'Standar Pengelolaan',
+      kodeKegiatan: '08.01.05',
+      namaKegiatan: 'Rapat Koordinasi Komite Sekolah dan Pencegahan Kekerasan Anak',
+      kodeRekening: '5.1.02.01.01.0052',
+      namaRekening: 'Belanja Makanan dan Minuman Sosialisasi Parenting',
+      uraian: 'Konsumsi pertemuan orang tua murid dan sosialisasi POS TPPK',
+      volume: 1,
+      satuan: 'Kegiatan',
+      hargaSatuan: 3800000,
+      total: 3800000,
+      kategoriBelanja: 'Belanja Barang dan Jasa',
+      distribusiBulan: [0, 0, 0, 0, 0, 3800000, 0, 0, 0, 0, 0, 0]
+    },
+    isSelected: true
+  },
+  {
+    id: 'RAPOR-KES-05',
+    jenisDokumen: 'rekom_keseluruhan',
+    kodeIndikator: 'Benahi 5',
+    namaIndikator: 'Pentas Seni Budaya dan Penguatan Karakter Kebinekaan',
+    subDimensi: 'Pelestarian Budaya Lokal Papua dan Toleransi Keberagaman',
     skor: 68.5,
     capaian: 'Baik',
-    akarMasalah: 'Pemeliharaan harmoni keberagaman dan toleransi sosial antar peserta didik dari berbagai latar belakang budaya.',
-    inspirasiBenahi: 'Penyelenggaraan festival budaya Nusantara & penguatan persaudaraan antar paguyuban siswa di sekolah.',
+    akarMasalah: 'Ruang ekspresi karya seni budaya siswa perlu didukung secara berkesinambungan.',
+    inspirasiBenahi: 'Penyelenggaraan pagelaran seni tradisi dan pameran kreativitas pelajar di sekolah.',
     kegiatanArkas: {
       kodeStandar: '03',
       namaStandar: 'Standar Proses',
@@ -156,8 +283,365 @@ export const SAMPLE_RAPOR_PENDIDIKAN_PRIORITAS: RaporPendidikanItem[] = [
       distribusiBulan: [0, 0, 0, 0, 0, 0, 0, 0, 6200000, 0, 0, 0]
     },
     isSelected: true
+  },
+  {
+    id: 'RAPOR-KES-06',
+    jenisDokumen: 'rekom_keseluruhan',
+    kodeIndikator: 'Benahi 6',
+    namaIndikator: 'Digitalisasi Administrasi & Akuntabilitas Tata Kelola ARKAS',
+    subDimensi: 'Pemanfaatan TIK untuk Perencanaan dan SPJ BOSP',
+    skor: 78.4,
+    capaian: 'Baik',
+    akarMasalah: 'Pengelolaan bukti pengeluaran fisik (SPJ) memerlukan pengarsipan digital dan rak arsip teratur.',
+    inspirasiBenahi: 'Pengadaan ordner arsip bukti pengeluaran, printer pendukung cetak SPJ, dan sinkronisasi ARKAS.',
+    kegiatanArkas: {
+      kodeStandar: '08',
+      namaStandar: 'Standar Pengelolaan',
+      kodeKegiatan: '08.04.03',
+      namaKegiatan: 'Pengelolaan Administrasi dan Penatausahaan Laporan Keuangan ARKAS BOS',
+      kodeRekening: '5.1.02.01.01.0024',
+      namaRekening: 'Belanja Alat Tulis Kantor Penatausahaan BKU',
+      uraian: 'Ordner folio, kertas HVS 80gr, map snelhechter, dan toner cartridge printer SPJ',
+      volume: 1,
+      satuan: 'Paket ATK SPJ',
+      hargaSatuan: 4600000,
+      total: 4600000,
+      kategoriBelanja: 'Belanja Barang dan Jasa',
+      distribusiBulan: [2300000, 0, 0, 0, 0, 0, 2300000, 0, 0, 0, 0, 0]
+    },
+    isSelected: true
+  },
+
+  // =========================================================================
+  // KATEGORI 3: LAPORAN RAPOR (Profil Capaian Indikator Satuan Pendidikan)
+  // =========================================================================
+  {
+    id: 'RAPOR-LAP-01',
+    jenisDokumen: 'laporan_rapor',
+    kodeIndikator: 'A.1',
+    namaIndikator: 'Laporan Capaian: Kemampuan Literasi',
+    subDimensi: 'Kompetensi Membaca Teks Informasi dan Fiksi',
+    skor: 56.4,
+    capaian: 'Sedang',
+    akarMasalah: 'Skor Literasi 56.4 (Kategori Sedang) - perlu pembiasaan pojok baca & bedah buku.',
+    inspirasiBenahi: 'Pengayaan bahan pustaka dan pembiasaan literasi rutin kelas.',
+    kegiatanArkas: {
+      kodeStandar: '03',
+      namaStandar: 'Standar Proses',
+      kodeKegiatan: '03.02.01',
+      namaKegiatan: 'Program Gerakan Literasi Sekolah (GLS) dan Pojok Baca Siswa',
+      kodeRekening: '5.1.02.01.01.0024',
+      namaRekening: 'Belanja Buku Bacaan / Bahan Pustaka',
+      uraian: 'Pengadaan buku cerita rakyat nusantara & ensiklopedia mini tiap kelas',
+      volume: 1,
+      satuan: 'Paket',
+      hargaSatuan: 5500000,
+      total: 5500000,
+      kategoriBelanja: 'Belanja Barang dan Jasa',
+      distribusiBulan: [0, 0, 5500000, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    isSelected: false
+  },
+  {
+    id: 'RAPOR-LAP-02',
+    jenisDokumen: 'laporan_rapor',
+    kodeIndikator: 'A.2',
+    namaIndikator: 'Laporan Capaian: Kemampuan Numerasi',
+    subDimensi: 'Domain Geometri dan Ketidakpastian Aljabar',
+    skor: 48.2,
+    capaian: 'Kurang',
+    akarMasalah: 'Skor Numerasi 48.2 (Kategori Kurang) - pemahaman matematis kontekstual masih rendah.',
+    inspirasiBenahi: 'Penyediaan bimbingan numerasi tambahan dan media ajar interaktif.',
+    kegiatanArkas: {
+      kodeStandar: '03',
+      namaStandar: 'Standar Proses',
+      kodeKegiatan: '03.02.02',
+      namaKegiatan: 'Bimbingan Remedial dan Pengayaan Numerasi Kontekstual',
+      kodeRekening: '5.1.02.01.01.0026',
+      namaRekening: 'Belanja Penggandaan Modul Latihan Berhitung Siswa',
+      uraian: 'Modul praktis numerasi mandiri siswa kelas VII-IX (180 Siswa x 2 Semester)',
+      volume: 360,
+      satuan: 'Buku Modul',
+      hargaSatuan: 15000,
+      total: 5400000,
+      kategoriBelanja: 'Belanja Barang dan Jasa',
+      distribusiBulan: [2700000, 0, 0, 0, 0, 0, 2700000, 0, 0, 0, 0, 0]
+    },
+    isSelected: false
+  },
+  {
+    id: 'RAPOR-LAP-03',
+    jenisDokumen: 'laporan_rapor',
+    kodeIndikator: 'A.3',
+    namaIndikator: 'Laporan Capaian: Karakter Siswa',
+    subDimensi: 'Kemandirian dan Integritas Profil Pelajar Pancasila',
+    skor: 62.1,
+    capaian: 'Sedang',
+    akarMasalah: 'Skor Karakter 62.1 (Sedang) - perlu pembiasaan disiplin positif dan kepemimpinan siswa.',
+    inspirasiBenahi: 'Latihan Dasar Kepemimpinan Siswa (LDKS) dan pembiasaan budaya positif.',
+    kegiatanArkas: {
+      kodeStandar: '03',
+      namaStandar: 'Standar Proses',
+      kodeKegiatan: '03.04.01',
+      namaKegiatan: 'Latihan Dasar Kepemimpinan Siswa (LDKS) dan Penguatan OSIS',
+      kodeRekening: '5.1.02.01.01.0052',
+      namaRekening: 'Belanja Konsumsi dan Fasilitasi Kegiatan Kesiswaan',
+      uraian: 'Konsumsi kegiatan kemah LDKS pengurus OSIS & MPK (50 Siswa)',
+      volume: 1,
+      satuan: 'Paket Kegiatan',
+      hargaSatuan: 4500000,
+      total: 4500000,
+      kategoriBelanja: 'Belanja Barang dan Jasa',
+      distribusiBulan: [0, 0, 0, 0, 0, 0, 0, 0, 0, 4500000, 0, 0]
+    },
+    isSelected: false
+  },
+  {
+    id: 'RAPOR-LAP-04',
+    jenisDokumen: 'laporan_rapor',
+    kodeIndikator: 'D.1',
+    namaIndikator: 'Laporan Capaian: Kualitas Pembelajaran',
+    subDimensi: 'Aktivasi Kognitif dan Instruksi Pembelajaran Berdiferensiasi',
+    skor: 58.6,
+    capaian: 'Sedang',
+    akarMasalah: 'Skor Kualitas Pembelajaran 58.6 (Sedang) - strategi pelibatan siswa aktif perlu ditingkatkan.',
+    inspirasiBenahi: 'Supervisi klinis akademik dan workshop pembuatan media ajar digital.',
+    kegiatanArkas: {
+      kodeStandar: '05',
+      namaStandar: 'Standar Pendidik dan Tenaga Kependidikan',
+      kodeKegiatan: '05.01.04',
+      namaKegiatan: 'Workshop Pembuatan Konten Pembelajaran Interaktif & Presentasi Digital',
+      kodeRekening: '5.1.02.01.01.0052',
+      namaRekening: 'Belanja Narasumber Workshop Media Ajar',
+      uraian: 'Honor instruktur TIK dan konsumsi pelatihan 2 hari kerja',
+      volume: 1,
+      satuan: 'Kegiatan',
+      hargaSatuan: 4800000,
+      total: 4800000,
+      kategoriBelanja: 'Belanja Barang dan Jasa',
+      distribusiBulan: [0, 0, 0, 4800000, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    isSelected: false
+  },
+  {
+    id: 'RAPOR-LAP-05',
+    jenisDokumen: 'laporan_rapor',
+    kodeIndikator: 'D.2',
+    namaIndikator: 'Laporan Capaian: Refleksi dan Perbaikan Pembelajaran oleh Guru',
+    subDimensi: 'Evaluasi Diri Pendidik dan Rekan Sejawat',
+    skor: 51.3,
+    capaian: 'Sedang',
+    akarMasalah: 'Skor 51.3 (Sedang) - guru jarang melakukan refleksi pembelajaran di akhir materi.',
+    inspirasiBenahi: 'Penyusunan jurnal refleksi guru dan diskusi berkala rekan sejawat.',
+    kegiatanArkas: {
+      kodeStandar: '05',
+      namaStandar: 'Standar Pendidik dan Tenaga Kependidikan',
+      kodeKegiatan: '05.02.03',
+      namaKegiatan: 'Penyusunan Jurnal Refleksi Mengajar & Portofolio Kinerja Pendidik',
+      kodeRekening: '5.1.02.01.01.0024',
+      namaRekening: 'Belanja Buku Jurnal Refleksi Guru',
+      uraian: 'Buku agenda kerja guru dan instrumen refleksi berkala',
+      volume: 32,
+      satuan: 'Buku',
+      hargaSatuan: 50000,
+      total: 1600000,
+      kategoriBelanja: 'Belanja Barang dan Jasa',
+      distribusiBulan: [1600000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    isSelected: false
+  },
+  {
+    id: 'RAPOR-LAP-06',
+    jenisDokumen: 'laporan_rapor',
+    kodeIndikator: 'D.3',
+    namaIndikator: 'Laporan Capaian: Kepemimpinan Instruksional',
+    subDimensi: 'Visi Misi dan Pengembangan Kurikulum Sekolah',
+    skor: 54.0,
+    capaian: 'Sedang',
+    akarMasalah: 'Skor 54.0 (Sedang) - pendampingan kurikulum berfokus murid perlu dioptimalkan.',
+    inspirasiBenahi: 'Rapat kerja evaluasi kurikulum dan penyelarasan visi misi sekolah.',
+    kegiatanArkas: {
+      kodeStandar: '02',
+      namaStandar: 'Standar Isi',
+      kodeKegiatan: '02.01.02',
+      namaKegiatan: 'Review dan Penyelarasan Dokumen KOSP Bersama Komite Sekolah',
+      kodeRekening: '5.1.02.01.01.0052',
+      namaRekening: 'Belanja Konsumsi Rapat KOSP',
+      uraian: 'Konsumsi rapat review KOSP (25 Pendidik + Komite)',
+      volume: 1,
+      satuan: 'Kegiatan',
+      hargaSatuan: 2200000,
+      total: 2200000,
+      kategoriBelanja: 'Belanja Barang dan Jasa',
+      distribusiBulan: [0, 0, 0, 0, 0, 2200000, 0, 0, 0, 0, 0, 0]
+    },
+    isSelected: false
+  },
+  {
+    id: 'RAPOR-LAP-07',
+    jenisDokumen: 'laporan_rapor',
+    kodeIndikator: 'D.4',
+    namaIndikator: 'Laporan Capaian: Iklim Keamanan Satuan Pendidikan',
+    subDimensi: 'Kesejahteraan Psikologis dan Rasa Aman Siswa',
+    skor: 64.8,
+    capaian: 'Sedang',
+    akarMasalah: 'Skor 64.8 (Sedang) - kotak pengaduan anak belum termanfaatkan secara optimal.',
+    inspirasiBenahi: 'Penyediaan kotak aduan ramah anak dan nomor hotline pengaduan TPPK.',
+    kegiatanArkas: {
+      kodeStandar: '08',
+      namaStandar: 'Standar Pengelolaan',
+      kodeKegiatan: '08.03.02',
+      namaKegiatan: 'Pengadaan Sarana Layanan Pengaduan Ramah Anak & Kotak Saran TPPK',
+      kodeRekening: '5.1.02.01.01.0026',
+      namaRekening: 'Belanja Kotak Pengaduan & Banner Hotline TPPK',
+      uraian: '3 Kotak pengaduan terkunci & spanduk nomor hotline sahabat anak',
+      volume: 3,
+      satuan: 'Unit',
+      hargaSatuan: 650000,
+      total: 1950000,
+      kategoriBelanja: 'Belanja Barang dan Jasa',
+      distribusiBulan: [0, 0, 1950000, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    isSelected: false
+  },
+  {
+    id: 'RAPOR-LAP-08',
+    jenisDokumen: 'laporan_rapor',
+    kodeIndikator: 'D.8',
+    namaIndikator: 'Laporan Capaian: Iklim Kebhinekaan',
+    subDimensi: 'Penghargaan atas Keberagaman Agama dan Budaya',
+    skor: 68.5,
+    capaian: 'Baik',
+    akarMasalah: 'Skor 68.5 (Baik) - harmoni toleransi keberagaman suku dan agama tetap dipertahankan.',
+    inspirasiBenahi: 'Kegiatan doa bersama dan peringatan hari besar keagamaan di sekolah.',
+    kegiatanArkas: {
+      kodeStandar: '03',
+      namaStandar: 'Standar Proses',
+      kodeKegiatan: '03.04.03',
+      namaKegiatan: 'Peringatan Hari Besar Keagamaan & Pembinaan Kerukunan Siswa',
+      kodeRekening: '5.1.02.01.01.0052',
+      namaRekening: 'Belanja Makanan dan Minuman Kegiatan Keagamaan',
+      uraian: 'Fasilitasi pembinaan kerohanian siswa lintas agama',
+      volume: 1,
+      satuan: 'Paket Kegiatan',
+      hargaSatuan: 3500000,
+      total: 3500000,
+      kategoriBelanja: 'Belanja Barang dan Jasa',
+      distribusiBulan: [0, 0, 0, 0, 3500000, 0, 0, 0, 0, 0, 0, 0]
+    },
+    isSelected: false
+  },
+  {
+    id: 'RAPOR-LAP-09',
+    jenisDokumen: 'laporan_rapor',
+    kodeIndikator: 'D.10',
+    namaIndikator: 'Laporan Capaian: Iklim Inklusivitas',
+    subDimensi: 'Fasilitas Layanan Peserta Didik Berkebutuhan Khusus / Rentan',
+    skor: 55.0,
+    capaian: 'Sedang',
+    akarMasalah: 'Skor 55.0 (Sedang) - pendampingan bagi siswa berkebutuhan khusus memerlukan perhatian.',
+    inspirasiBenahi: 'Pelatihan guru dalam menangani murid dengan kesulitan belajar spesifik.',
+    kegiatanArkas: {
+      kodeStandar: '05',
+      namaStandar: 'Standar Pendidik dan Tenaga Kependidikan',
+      kodeKegiatan: '05.02.04',
+      namaKegiatan: 'Workshop Penanganan Anak dengan Kesulitan Belajar Khusus (Inklusi)',
+      kodeRekening: '5.1.02.01.01.0052',
+      namaRekening: 'Belanja Narasumber Pendidikan Inklusif',
+      uraian: 'Jasa psikolog anak / praktisi pendidikan inklusif',
+      volume: 1,
+      satuan: 'Kegiatan',
+      hargaSatuan: 3000000,
+      total: 3000000,
+      kategoriBelanja: 'Belanja Barang dan Jasa',
+      distribusiBulan: [0, 0, 0, 0, 0, 0, 0, 3000000, 0, 0, 0, 0]
+    },
+    isSelected: false
+  },
+  {
+    id: 'RAPOR-LAP-10',
+    jenisDokumen: 'laporan_rapor',
+    kodeIndikator: 'E.1',
+    namaIndikator: 'Laporan Capaian: Partisipasi Warga Sekolah',
+    subDimensi: 'Keterlibatan Orang Tua Murid dan Komite dalam Pengambilan Keputusan',
+    skor: 61.0,
+    capaian: 'Sedang',
+    akarMasalah: 'Skor 61.0 (Sedang) - komunikasi berkala dengan paguyuban orang tua perlu ditingkatkan.',
+    inspirasiBenahi: 'Pertemuan triwulan Komite Sekolah dan forum dengar pendapat orang tua murid.',
+    kegiatanArkas: {
+      kodeStandar: '08',
+      namaStandar: 'Standar Pengelolaan',
+      kodeKegiatan: '08.01.06',
+      namaKegiatan: 'Rapat Pleno Komite Sekolah & Pelaporan Keterbukaan Anggaran BOS',
+      kodeRekening: '5.1.02.01.01.0052',
+      namaRekening: 'Belanja Konsumsi Rapat Komite Triwulan',
+      uraian: 'Konsumsi pertemuan komite sekolah (40 peserta x 2 kali kegiatan)',
+      volume: 80,
+      satuan: 'Kotak',
+      hargaSatuan: 30000,
+      total: 2400000,
+      kategoriBelanja: 'Belanja Barang dan Jasa',
+      distribusiBulan: [0, 0, 1200000, 0, 0, 0, 0, 0, 1200000, 0, 0, 0]
+    },
+    isSelected: false
+  },
+  {
+    id: 'RAPOR-LAP-11',
+    jenisDokumen: 'laporan_rapor',
+    kodeIndikator: 'E.2',
+    namaIndikator: 'Laporan Capaian: Proporsi Pemanfaatan Sumber Daya Sekolah',
+    subDimensi: 'Kepatuhan Alokasi Belanja Mutu dan Kebutuhan Sarana Murid',
+    skor: 74.0,
+    capaian: 'Baik',
+    akarMasalah: 'Skor 74.0 (Baik) - pemanfaatan anggaran BOS telah terfokus pada pembelajaran murid.',
+    inspirasiBenahi: 'Pemeliharaan fasilitas ruang kelas dan sarana sanitasi siswa.',
+    kegiatanArkas: {
+      kodeStandar: '07',
+      namaStandar: 'Standar Sarana dan Prasarana',
+      kodeKegiatan: '07.03.01',
+      namaKegiatan: 'Pemeliharaan Berkala Ruang Belajar dan Sanitasi Toilet Siswa',
+      kodeRekening: '5.1.02.03.02.0405',
+      namaRekening: 'Belanja Pemeliharaan Bangunan Gedung Tempat Kerja',
+      uraian: 'Cat tembok kelas, perbaikan kran air toilet, dan penggantian lampu LED hemat energi',
+      volume: 1,
+      satuan: 'Paket Perbaikan',
+      hargaSatuan: 5200000,
+      total: 5200000,
+      kategoriBelanja: 'Belanja Barang dan Jasa',
+      distribusiBulan: [0, 0, 2600000, 0, 0, 0, 2600000, 0, 0, 0, 0, 0]
+    },
+    isSelected: false
+  },
+  {
+    id: 'RAPOR-LAP-12',
+    jenisDokumen: 'laporan_rapor',
+    kodeIndikator: 'E.3',
+    namaIndikator: 'Laporan Capaian: Pemanfaatan TIK untuk Pengelolaan Anggaran',
+    subDimensi: 'Ketepatan Waktu Pelaporan ARKAS dan Pembayaran Pajak',
+    skor: 80.5,
+    capaian: 'Baik',
+    akarMasalah: 'Skor 80.5 (Baik) - ketepatan waktu penatausahaan BKU dan SPJ sudah sesuai jadwal dinas.',
+    inspirasiBenahi: 'Penyelenggaraan rekonsiliasi internal BKU per bulan dan pencetakan bukti transaksi tepat waktu.',
+    kegiatanArkas: {
+      kodeStandar: '08',
+      namaStandar: 'Standar Pengelolaan',
+      kodeKegiatan: '08.04.04',
+      namaKegiatan: 'Penyusunan Laporan Pertanggungjawaban (SPJ) BOSP dan Rekonsiliasi Bank',
+      kodeRekening: '5.1.02.01.01.0024',
+      namaRekening: 'Belanja Penggandaan Formulir SPJ BOSP',
+      uraian: 'Penggandaan dokumen K7, SPTJM, Berita Acara Rekonsiliasi, dan register kas',
+      volume: 1,
+      satuan: 'Paket',
+      hargaSatuan: 3200000,
+      total: 3200000,
+      kategoriBelanja: 'Belanja Barang dan Jasa',
+      distribusiBulan: [800000, 0, 0, 800000, 0, 0, 800000, 0, 0, 800000, 0, 0]
+    },
+    isSelected: false
   }
 ];
+
+export const SAMPLE_RAPOR_PENDIDIKAN_PRIORITAS = SAMPLE_RAPOR_PENDIDIKAN_SEMUA;
 
 export const SAMPLE_RAPBS_SEBELUMNYA: RapbsSebelumnyaItem[] = [
   {
@@ -355,31 +839,93 @@ export const SAMPLE_RAPBS_SEBELUMNYA: RapbsSebelumnyaItem[] = [
  * Downloads official Excel template for Rapor Pendidikan Rekomendasi Prioritas
  */
 export function downloadTemplateRaporPendidikan(): void {
-  const templateRows = SAMPLE_RAPOR_PENDIDIKAN_PRIORITAS.map((item, idx) => ({
-    'No': idx + 1,
-    'Kode Indikator': item.kodeIndikator,
-    'Nama Indikator Rapor Pendidikan': item.namaIndikator,
-    'Skor Capaian': item.skor,
-    'Label Capaian (Kurang/Sedang/Baik)': item.capaian,
-    'Identifikasi Masalah & Akar Masalah': item.akarMasalah,
-    'Inspirasi Benahi / Rekomendasi PBD': item.inspirasiBenahi,
-    'Kode Standar SNP ARKAS': item.kegiatanArkas.kodeStandar,
-    'Kode Kegiatan ARKAS': item.kegiatanArkas.kodeKegiatan,
-    'Nama Kegiatan ARKAS': item.kegiatanArkas.namaKegiatan,
-    'Kode Rekening Belanja': item.kegiatanArkas.kodeRekening,
-    'Nama Rekening': item.kegiatanArkas.namaRekening,
-    'Uraian Spesifikasi Belanja': item.kegiatanArkas.uraian,
-    'Volume': item.kegiatanArkas.volume,
-    'Satuan': item.kegiatanArkas.satuan,
-    'Harga Satuan (Rp)': item.kegiatanArkas.hargaSatuan,
-    'Total Anggaran (Rp)': item.kegiatanArkas.total,
-    'Kategori Belanja': item.kegiatanArkas.kategoriBelanja
-  }));
-
   const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.json_to_sheet(templateRows);
-  XLSX.utils.book_append_sheet(wb, ws, 'Rekomendasi_Prioritas_PBD');
-  XLSX.writeFile(wb, 'Template_Rapor_Pendidikan_Rekomendasi_Prioritas.xlsx');
+
+  // Sheet 1: Laporan Rapor (Profil Indikator Mutu Satuan Pendidikan)
+  const rowsLaporan = SAMPLE_RAPOR_PENDIDIKAN_SEMUA
+    .filter((item) => item.jenisDokumen === 'laporan_rapor')
+    .map((item, idx) => ({
+      'No': idx + 1,
+      'Jenis Dokumen': 'Laporan Rapor',
+      'Kode Indikator': item.kodeIndikator,
+      'Nama Indikator Rapor Pendidikan': item.namaIndikator,
+      'Sub Dimensi': item.subDimensi || '',
+      'Skor Capaian': item.skor,
+      'Label Capaian (Kurang/Sedang/Baik)': item.capaian,
+      'Identifikasi Masalah & Akar Masalah': item.akarMasalah,
+      'Inspirasi Benahi / Rekomendasi PBD': item.inspirasiBenahi,
+      'Kode Standar SNP ARKAS': item.kegiatanArkas.kodeStandar,
+      'Kode Kegiatan ARKAS': item.kegiatanArkas.kodeKegiatan,
+      'Nama Kegiatan ARKAS': item.kegiatanArkas.namaKegiatan,
+      'Kode Rekening Belanja': item.kegiatanArkas.kodeRekening,
+      'Nama Rekening': item.kegiatanArkas.namaRekening,
+      'Uraian Spesifikasi Belanja': item.kegiatanArkas.uraian,
+      'Volume': item.kegiatanArkas.volume,
+      'Satuan': item.kegiatanArkas.satuan,
+      'Harga Satuan (Rp)': item.kegiatanArkas.hargaSatuan,
+      'Total Anggaran (Rp)': item.kegiatanArkas.total,
+      'Kategori Belanja': item.kegiatanArkas.kategoriBelanja
+    }));
+  const wsLaporan = XLSX.utils.json_to_sheet(rowsLaporan);
+  XLSX.utils.book_append_sheet(wb, wsLaporan, '1_Laporan_Rapor');
+
+  // Sheet 2: Rekomendasi Keseluruhan (Program Benahi Lengkap)
+  const rowsKeseluruhan = SAMPLE_RAPOR_PENDIDIKAN_SEMUA
+    .filter((item) => item.jenisDokumen === 'rekom_keseluruhan')
+    .map((item, idx) => ({
+      'No': idx + 1,
+      'Jenis Dokumen': 'Rekomendasi Keseluruhan',
+      'Kode Indikator': item.kodeIndikator,
+      'Nama Indikator Rapor Pendidikan': item.namaIndikator,
+      'Sub Dimensi': item.subDimensi || '',
+      'Skor Capaian': item.skor,
+      'Label Capaian (Kurang/Sedang/Baik)': item.capaian,
+      'Identifikasi Masalah & Akar Masalah': item.akarMasalah,
+      'Inspirasi Benahi / Rekomendasi PBD': item.inspirasiBenahi,
+      'Kode Standar SNP ARKAS': item.kegiatanArkas.kodeStandar,
+      'Kode Kegiatan ARKAS': item.kegiatanArkas.kodeKegiatan,
+      'Nama Kegiatan ARKAS': item.kegiatanArkas.namaKegiatan,
+      'Kode Rekening Belanja': item.kegiatanArkas.kodeRekening,
+      'Nama Rekening': item.kegiatanArkas.namaRekening,
+      'Uraian Spesifikasi Belanja': item.kegiatanArkas.uraian,
+      'Volume': item.kegiatanArkas.volume,
+      'Satuan': item.kegiatanArkas.satuan,
+      'Harga Satuan (Rp)': item.kegiatanArkas.hargaSatuan,
+      'Total Anggaran (Rp)': item.kegiatanArkas.total,
+      'Kategori Belanja': item.kegiatanArkas.kategoriBelanja
+    }));
+  const wsKeseluruhan = XLSX.utils.json_to_sheet(rowsKeseluruhan);
+  XLSX.utils.book_append_sheet(wb, wsKeseluruhan, '2_Rekom_Keseluruhan');
+
+  // Sheet 3: Rekomendasi Prioritas (Intervensi Prioritas Utama)
+  const rowsPrioritas = SAMPLE_RAPOR_PENDIDIKAN_SEMUA
+    .filter((item) => item.jenisDokumen === 'rekom_prioritas')
+    .map((item, idx) => ({
+      'No': idx + 1,
+      'Jenis Dokumen': 'Rekomendasi Prioritas',
+      'Kode Indikator': item.kodeIndikator,
+      'Nama Indikator Rapor Pendidikan': item.namaIndikator,
+      'Sub Dimensi': item.subDimensi || '',
+      'Skor Capaian': item.skor,
+      'Label Capaian (Kurang/Sedang/Baik)': item.capaian,
+      'Identifikasi Masalah & Akar Masalah': item.akarMasalah,
+      'Inspirasi Benahi / Rekomendasi PBD': item.inspirasiBenahi,
+      'Kode Standar SNP ARKAS': item.kegiatanArkas.kodeStandar,
+      'Kode Kegiatan ARKAS': item.kegiatanArkas.kodeKegiatan,
+      'Nama Kegiatan ARKAS': item.kegiatanArkas.namaKegiatan,
+      'Kode Rekening Belanja': item.kegiatanArkas.kodeRekening,
+      'Nama Rekening': item.kegiatanArkas.namaRekening,
+      'Uraian Spesifikasi Belanja': item.kegiatanArkas.uraian,
+      'Volume': item.kegiatanArkas.volume,
+      'Satuan': item.kegiatanArkas.satuan,
+      'Harga Satuan (Rp)': item.kegiatanArkas.hargaSatuan,
+      'Total Anggaran (Rp)': item.kegiatanArkas.total,
+      'Kategori Belanja': item.kegiatanArkas.kategoriBelanja
+    }));
+  const wsPrioritas = XLSX.utils.json_to_sheet(rowsPrioritas);
+  XLSX.utils.book_append_sheet(wb, wsPrioritas, '3_Rekom_Prioritas');
+
+  XLSX.writeFile(wb, 'Format_Rapor_Pendidikan_Laporan_RekomKeseluruhan_Prioritas.xlsx');
 }
 
 /**
@@ -411,74 +957,182 @@ export function downloadTemplateRapbsSebelumnya(): void {
 }
 
 /**
- * Parses user-uploaded Excel file for Rapor Pendidikan Rekomendasi Prioritas
+ * Parses user-uploaded Excel file for Rapor Pendidikan supporting multi-sheets
+ * (Laporan Rapor, Rekomendasi Keseluruhan, Rekomendasi Prioritas)
  */
 export async function parseRaporExcelFile(file: File): Promise<RaporPendidikanItem[]> {
   const data = await file.arrayBuffer();
   const workbook = XLSX.read(data, { type: 'array' });
-  const firstSheetName = workbook.SheetNames[0];
-  const worksheet = workbook.Sheets[firstSheetName];
-  const rows: Record<string, any>[] = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
 
-  if (rows.length === 0) {
-    throw new Error('File Excel kosong atau format tabel tidak dikenali.');
+  const allItems: RaporPendidikanItem[] = [];
+
+  for (const sheetName of workbook.SheetNames) {
+    const worksheet = workbook.Sheets[sheetName];
+    const rows: Record<string, any>[] = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+    if (!rows || rows.length === 0) continue;
+
+    const lowerSheet = sheetName.toLowerCase();
+    let defaultJenis: 'laporan_rapor' | 'rekom_keseluruhan' | 'rekom_prioritas' = 'rekom_prioritas';
+    if (lowerSheet.includes('laporan') || lowerSheet.includes('profil') || lowerSheet.includes('indikator')) {
+      defaultJenis = 'laporan_rapor';
+    } else if (lowerSheet.includes('keseluruhan') || lowerSheet.includes('benahi')) {
+      defaultJenis = 'rekom_keseluruhan';
+    } else if (lowerSheet.includes('prioritas')) {
+      defaultJenis = 'rekom_prioritas';
+    }
+
+    rows.forEach((r, i) => {
+      const rowJenisRaw = String(r['Jenis Dokumen'] || r['Kategori Dokumen'] || r['Tipe Dokumen'] || '').toLowerCase();
+      let jenisDokumen = defaultJenis;
+      if (rowJenisRaw.includes('laporan')) jenisDokumen = 'laporan_rapor';
+      else if (rowJenisRaw.includes('keseluruhan')) jenisDokumen = 'rekom_keseluruhan';
+      else if (rowJenisRaw.includes('prioritas')) jenisDokumen = 'rekom_prioritas';
+
+      const kodeIndikator = String(r['Kode Indikator'] || r['Indikator'] || r['Kode'] || `A.${i + 1}`).trim();
+      const namaIndikator = String(r['Nama Indikator Rapor Pendidikan'] || r['Nama Indikator'] || r['Indikator Prioritas'] || 'Indikator Rapor Pendidikan').trim();
+      const subDimensi = String(r['Sub Dimensi'] || r['Dimensi'] || '').trim();
+      const skor = Number(r['Skor Capaian'] || r['Skor'] || 60);
+      const capaianRaw = String(r['Label Capaian (Kurang/Sedang/Baik)'] || r['Capaian'] || r['Kategori'] || 'Sedang').trim().toLowerCase();
+      const capaian: 'Kurang' | 'Sedang' | 'Baik' =
+        capaianRaw.includes('kurang') ? 'Kurang' : capaianRaw.includes('baik') ? 'Baik' : 'Sedang';
+
+      const akarMasalah = String(r['Identifikasi Masalah & Akar Masalah'] || r['Akar Masalah'] || r['Masalah'] || 'Perlu intervensi mutu berkelanjutan').trim();
+      const inspirasiBenahi = String(r['Inspirasi Benahi / Rekomendasi PBD'] || r['Inspirasi Benahi'] || r['Rekomendasi'] || 'Penguatan program mutu satuan pendidikan').trim();
+
+      const kodeStandar = String(r['Kode Standar SNP ARKAS'] || r['Kode Standar'] || '03').trim();
+      const namaStandar = String(r['Nama Standar'] || 'Standar Proses').trim();
+      const kodeKegiatan = String(r['Kode Kegiatan ARKAS'] || r['Kode Kegiatan'] || '03.02.01').trim();
+      const namaKegiatan = String(r['Nama Kegiatan ARKAS'] || r['Nama Kegiatan'] || inspirasiBenahi).trim();
+      const kodeRekening = String(r['Kode Rekening Belanja'] || r['Kode Rekening'] || '5.1.02.01.01.0024').trim();
+      const namaRekening = String(r['Nama Rekening'] || 'Belanja Barang dan Jasa').trim();
+      const uraian = String(r['Uraian Spesifikasi Belanja'] || r['Uraian'] || namaKegiatan).trim();
+      const volume = Number(r['Volume'] || 1);
+      const satuan = String(r['Satuan'] || 'Paket').trim();
+      const hargaSatuan = Number(r['Harga Satuan (Rp)'] || r['Harga Satuan'] || 5000000);
+      const total = Number(r['Total Anggaran (Rp)'] || r['Total Anggaran'] || r['Total'] || volume * hargaSatuan);
+      const kategoriBelanja = (String(r['Kategori Belanja'] || 'Belanja Barang dan Jasa').trim() as any);
+
+      allItems.push({
+        id: `RAPOR-UPLOAD-${Date.now()}-${sheetName.slice(0, 3)}-${i}`,
+        jenisDokumen,
+        kodeIndikator,
+        namaIndikator,
+        subDimensi,
+        skor: isNaN(skor) ? 55 : skor,
+        capaian,
+        akarMasalah,
+        inspirasiBenahi,
+        kegiatanArkas: {
+          kodeStandar: kodeStandar.padStart(2, '0'),
+          namaStandar,
+          kodeKegiatan,
+          namaKegiatan,
+          kodeRekening,
+          namaRekening,
+          uraian,
+          volume: isNaN(volume) ? 1 : volume,
+          satuan,
+          hargaSatuan: isNaN(hargaSatuan) ? total : hargaSatuan,
+          total: isNaN(total) ? 5000000 : total,
+          kategoriBelanja: ['Belanja Pegawai', 'Belanja Barang dan Jasa', 'Belanja Modal'].includes(kategoriBelanja)
+            ? kategoriBelanja
+            : 'Belanja Barang dan Jasa',
+          distribusiBulan: [0, 0, Math.round(total / 2), 0, 0, Math.round(total / 2), 0, 0, 0, 0, 0, 0]
+        },
+        isSelected: jenisDokumen === 'rekom_prioritas'
+      });
+    });
   }
 
-  const result: RaporPendidikanItem[] = rows.map((r, i) => {
-    // Dynamic column matching for diverse teacher inputs
-    const kodeIndikator = String(r['Kode Indikator'] || r['Indikator'] || r['Kode'] || `A.${i + 1}`).trim();
-    const namaIndikator = String(r['Nama Indikator Rapor Pendidikan'] || r['Nama Indikator'] || r['Indikator Prioritas'] || 'Indikator Prioritas Rapor').trim();
-    const skor = Number(r['Skor Capaian'] || r['Skor'] || 60);
-    const capaianRaw = String(r['Label Capaian (Kurang/Sedang/Baik)'] || r['Capaian'] || r['Kategori'] || 'Sedang').trim().toLowerCase();
-    const capaian: 'Kurang' | 'Sedang' | 'Baik' =
-      capaianRaw.includes('kurang') ? 'Kurang' : capaianRaw.includes('baik') ? 'Baik' : 'Sedang';
+  if (allItems.length === 0) {
+    throw new Error('File Excel tidak memuat baris data yang valid atau format tabel tidak dikenali.');
+  }
 
-    const akarMasalah = String(r['Identifikasi Masalah & Akar Masalah'] || r['Akar Masalah'] || r['Masalah'] || 'Perlu peningkatan capaian pembelajaran').trim();
-    const inspirasiBenahi = String(r['Inspirasi Benahi / Rekomendasi PBD'] || r['Inspirasi Benahi'] || r['Rekomendasi'] || 'Penguatan kegiatan pembelajaran').trim();
+  return allItems;
+}
 
-    const kodeStandar = String(r['Kode Standar SNP ARKAS'] || r['Kode Standar'] || '03').trim();
-    const namaStandar = String(r['Nama Standar'] || 'Standar Proses').trim();
-    const kodeKegiatan = String(r['Kode Kegiatan ARKAS'] || r['Kode Kegiatan'] || '03.02.01').trim();
-    const namaKegiatan = String(r['Nama Kegiatan ARKAS'] || r['Nama Kegiatan'] || inspirasiBenahi).trim();
-    const kodeRekening = String(r['Kode Rekening Belanja'] || r['Kode Rekening'] || '5.1.02.01.01.0024').trim();
-    const namaRekening = String(r['Nama Rekening'] || 'Belanja Barang dan Jasa').trim();
-    const uraian = String(r['Uraian Spesifikasi Belanja'] || r['Uraian'] || namaKegiatan).trim();
-    const volume = Number(r['Volume'] || 1);
-    const satuan = String(r['Satuan'] || 'Paket').trim();
-    const hargaSatuan = Number(r['Harga Satuan (Rp)'] || r['Harga Satuan'] || 5000000);
-    const total = Number(r['Total Anggaran (Rp)'] || r['Total Anggaran'] || r['Total'] || volume * hargaSatuan);
-    const kategoriBelanja = (String(r['Kategori Belanja'] || 'Belanja Barang dan Jasa').trim() as any);
+/**
+ * Sorts and harmonizes selected Rapor Pendidikan and RAPBS Sebelumnya into structured RKAS items
+ * strictly ordered by SNP Standar (01 - 08), Kegiatan Code, and Rekening Code.
+ */
+export function sortAndHarmonizeRkas(
+  selectedRapor: RaporPendidikanItem[],
+  selectedRapbs: RapbsSebelumnyaItem[],
+  modeRkas: ModeRKAS = 'Murni'
+): RKASItem[] {
+  const items: RKASItem[] = [];
 
-    return {
-      id: `RAPOR-UPLOAD-${Date.now()}-${i}`,
-      kodeIndikator,
-      namaIndikator,
-      skor: isNaN(skor) ? 55 : skor,
-      capaian,
-      akarMasalah,
-      inspirasiBenahi,
-      kegiatanArkas: {
-        kodeStandar,
-        namaStandar,
-        kodeKegiatan,
-        namaKegiatan,
-        kodeRekening,
-        namaRekening,
-        uraian,
-        volume: isNaN(volume) ? 1 : volume,
-        satuan,
-        hargaSatuan: isNaN(hargaSatuan) ? total : hargaSatuan,
-        total: isNaN(total) ? 5000000 : total,
-        kategoriBelanja: ['Belanja Pegawai', 'Belanja Barang dan Jasa', 'Belanja Modal'].includes(kategoriBelanja)
-          ? kategoriBelanja
-          : 'Belanja Barang dan Jasa',
-        distribusiBulan: [0, 0, Math.round(total / 2), 0, 0, Math.round(total / 2), 0, 0, 0, 0, 0, 0]
-      },
-      isSelected: true
-    };
+  // 1. Convert RAPBS Rutin
+  selectedRapbs.forEach((item, idx) => {
+    const factor = 1 + (item.penyesuaianPersen || 0) / 100;
+    const adjustedHarga = Math.round(item.hargaSatuan * factor);
+    const adjustedTotal = Math.round(item.total * factor);
+    const adjustedDist = item.distribusiBulan.map((val) => Math.round(val * factor));
+
+    items.push({
+      id: `RKAS-RAPBS-${Date.now()}-${idx + 1}`,
+      kodeStandar: item.kodeStandar.padStart(2, '0'),
+      namaStandar: item.namaStandar,
+      kodeKegiatan: item.kodeKegiatan,
+      namaKegiatan: `[RAPBS Rutin] ${item.namaKegiatan}`,
+      kodeRekening: item.kodeRekening,
+      namaRekening: item.namaRekening,
+      uraian: item.uraian,
+      volume: item.volume,
+      satuan: item.satuan,
+      hargaSatuan: adjustedHarga,
+      total: adjustedTotal,
+      distribusiBulan: adjustedDist,
+      sumberDana: item.sumberDana || 'BOS Reguler',
+      kategoriBelanja: item.kategoriBelanja,
+      version: modeRkas
+    });
   });
 
-  return result;
+  // 2. Convert Rapor items
+  selectedRapor.forEach((item, idx) => {
+    const arkas = item.kegiatanArkas;
+    let labelSumber = '[Rapor Mutu]';
+    if (item.jenisDokumen === 'laporan_rapor') {
+      labelSumber = `[Laporan Rapor ${item.kodeIndikator}]`;
+    } else if (item.jenisDokumen === 'rekom_keseluruhan') {
+      labelSumber = `[Rekom Keseluruhan ${item.kodeIndikator}]`;
+    } else if (item.jenisDokumen === 'rekom_prioritas') {
+      labelSumber = `[Rekom Prioritas ${item.kodeIndikator}]`;
+    }
+
+    items.push({
+      id: `RKAS-PBD-${Date.now()}-${idx + 1}`,
+      kodeStandar: arkas.kodeStandar.padStart(2, '0'),
+      namaStandar: arkas.namaStandar,
+      kodeKegiatan: arkas.kodeKegiatan,
+      namaKegiatan: `${labelSumber} ${arkas.namaKegiatan}`,
+      kodeRekening: arkas.kodeRekening,
+      namaRekening: arkas.namaRekening,
+      uraian: arkas.uraian,
+      volume: arkas.volume,
+      satuan: arkas.satuan,
+      hargaSatuan: arkas.hargaSatuan,
+      total: arkas.total,
+      distribusiBulan: arkas.distribusiBulan,
+      sumberDana: 'BOS Reguler',
+      kategoriBelanja: arkas.kategoriBelanja,
+      version: modeRkas
+    });
+  });
+
+  // 3. Sort strictly by Standar SNP (01 to 08), then Kegiatan code, then Rekening
+  items.sort((a, b) => {
+    if (a.kodeStandar !== b.kodeStandar) {
+      return a.kodeStandar.localeCompare(b.kodeStandar);
+    }
+    if (a.kodeKegiatan !== b.kodeKegiatan) {
+      return a.kodeKegiatan.localeCompare(b.kodeKegiatan);
+    }
+    return a.kodeRekening.localeCompare(b.kodeRekening);
+  });
+
+  return items;
 }
 
 /**

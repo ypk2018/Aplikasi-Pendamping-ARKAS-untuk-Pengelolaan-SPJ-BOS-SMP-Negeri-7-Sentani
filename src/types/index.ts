@@ -31,6 +31,32 @@ export interface SkBendaharaBos {
   statusAsn: 'PNS' | 'PPPK' | 'Non-ASN';
 }
 
+export interface KomiteSekolah {
+  nama: string;
+  jabatan: string; // e.g. "Ketua Komite Sekolah"
+  pekerjaan?: string;
+  alamat?: string;
+  noHpWa?: string;
+}
+
+export interface PaguAnggaran1Tahun {
+  tahunAnggaran: number;
+  jumlahSiswa: number;
+  unitCostPerSiswa: number;
+  paguBosReguler: number;
+  paguBosKinerja: number;
+  paguBosAfirmasi: number;
+  silpaTahunLalu: number;
+  totalPaguDefinitif: number;
+  persentaseTahap1: number;
+  nominalTahap1: number;
+  persentaseTahap2: number;
+  nominalTahap2: number;
+  nomorSuratKeputusan: string;
+  tanggalPenetapan: string;
+  tempatPenetapan: string;
+}
+
 export interface SchoolProfile {
   npsn: string;
   namaSekolah: string;
@@ -48,13 +74,16 @@ export interface SchoolProfile {
   logoUrl?: string;
   kepalaSekolah: Pejabat;
   bendaharaBos: Pejabat;
+  komiteSekolah?: KomiteSekolah; // Ketua Komite Sekolah
   pemegangBarang: Pejabat; // Added in v2.0.4
   rekeningBank: BankAccount;
   tahunAnggaran: number;
   // Himbauan Kemendikdasmen & Dinas Jayapura 2026/2027
   nomorWhatsAppKepsek?: string;
   nomorWhatsAppBendahara?: string;
+  nomorWhatsAppKomite?: string;
   skBendahara?: SkBendaharaBos;
+  paguAnggaran?: PaguAnggaran1Tahun;
 }
 
 export interface RKASItem {
@@ -157,10 +186,14 @@ export interface BankReconciliationAdjustment {
   tipe: 'tambah_buku' | 'kurang_buku' | 'tambah_bank' | 'kurang_bank';
 }
 
+export type JenisDokumenRapor = 'laporan_rapor' | 'rekom_keseluruhan' | 'rekom_prioritas';
+
 export interface RaporPendidikanItem {
   id: string;
+  jenisDokumen?: JenisDokumenRapor; // 'laporan_rapor' | 'rekom_keseluruhan' | 'rekom_prioritas'
   kodeIndikator: string; // e.g. "A.1"
   namaIndikator: string; // e.g. "Kemampuan Literasi"
+  subDimensi?: string;
   skor: number;
   capaian: 'Kurang' | 'Sedang' | 'Baik';
   akarMasalah: string;

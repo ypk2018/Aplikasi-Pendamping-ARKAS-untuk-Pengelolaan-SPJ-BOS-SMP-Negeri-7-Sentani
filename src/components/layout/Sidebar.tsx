@@ -23,7 +23,8 @@ import {
   FileCheck2,
   Calculator,
   Settings,
-  HardDrive
+  HardDrive,
+  Banknote
 } from 'lucide-react';
 
 interface NavLinkItem {
@@ -53,6 +54,13 @@ export const Sidebar: React.FC = () => {
     {
       title: 'PENGANGGARAN',
       items: [
+        {
+          id: 'pagu_anggaran',
+          label: 'Pagu Anggaran 1 Tahun',
+          icon: Banknote,
+          badge: 'Definitif',
+          badgeColor: 'emerald'
+        },
         { id: 'rkas', label: 'RKAS BOS', icon: FileSpreadsheet },
         {
           id: 'rkas_pbd',
