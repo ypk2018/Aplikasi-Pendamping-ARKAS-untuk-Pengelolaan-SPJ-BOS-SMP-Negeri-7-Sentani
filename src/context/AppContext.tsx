@@ -31,6 +31,12 @@ import {
   SAMPLE_RAPBS_SEBELUMNYA,
   sortAndHarmonizeRkas
 } from '../data/pbdInitialData';
+import {
+  safeGetStorage,
+  safeSetStorage,
+  cleanupObsoleteStorage,
+  STORAGE_KEYS
+} from '../utils/storage';
 
 export type AppTab =
   | 'dashboard'
@@ -136,65 +142,42 @@ export interface ArkasSyncStatus {
   simulasiMode: boolean;
 }
 
-const STORAGE_KEYS = {
-  PROFILE: 'spenjuspj_profile_v3',
-  RKAS: 'spenjuspj_rkas_v3',
-  BKU: 'spenjuspj_bku_v3',
-  MERGED: 'spenjuspj_merged_v3',
-  MODE_RKAS: 'spenjuspj_mode_rkas_v3',
-  CASH_DENOM: 'spenjuspj_cash_denom_v3',
-  BANK_STMT: 'spenjuspj_bank_stmt_v3',
-  BANK_ADJ: 'spenjuspj_bank_adj_v3',
-  ARKAS_STATUS: 'spenjuspj_arkas_status_v3',
-  RAPOR_ITEMS: 'spenjuspj_rapor_items_v3',
-  RAPBS_ITEMS: 'spenjuspj_rapbs_items_v3'
-};
-
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [schoolProfile, setSchoolProfile] = useState<SchoolProfile>(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.PROFILE);
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (
-          !parsed.kopSuratDinas ||
-          parsed.kopSuratDinas.includes('JayapuraDinas') ||
-          parsed.kopSuratDinas.includes('BEKASI') ||
-          !parsed.kopSuratDinas.includes('\n')
-        ) {
-          parsed.kopSuratDinas = 'PEMERINTAH KABUPATEN JAYAPURA\nDINAS PENDIDIKAN';
-        }
-        if (parsed.kabupaten && parsed.kabupaten.includes('Bekasi')) {
-          parsed.kabupaten = 'Kab. Jayapura';
-          parsed.provinsi = 'Papua';
-          parsed.namaSekolah = 'SMP NEGERI 7 SENTANI';
-        }
-        return { ...INITIAL_SCHOOL_PROFILE, ...parsed };
-      } catch {
-        return INITIAL_SCHOOL_PROFILE;
+    const parsed = safeGetStorage<SchoolProfile | null>(STORAGE_KEYS.PROFILE, null);
+    if (parsed) {
+      if (
+        !parsed.kopSuratDinas ||
+        parsed.kopSuratDinas.includes('JayapuraDinas') ||
+        parsed.kopSuratDinas.includes('BEKASI') ||
+        !parsed.kopSuratDinas.includes('\n')
+      ) {
+        parsed.kopSuratDinas = 'PEMERINTAH KABUPATEN JAYAPURA\nDINAS PENDIDIKAN';
       }
+      if (parsed.kabupaten && parsed.kabupaten.includes('Bekasi')) {
+        parsed.kabupaten = 'Kab. Jayapura';
+        parsed.provinsi = 'Papua';
+        parsed.namaSekolah = 'SMP NEGERI 7 SENTANI';
+      }
+      return { ...INITIAL_SCHOOL_PROFILE, ...parsed };
     }
     return INITIAL_SCHOOL_PROFILE;
   });
 
   const [rkasItems, setRkasItems] = useState<RKASItem[]>(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.RKAS);
-    return saved ? JSON.parse(saved) : INITIAL_RKAS_ITEMS;
+    return safeGetStorage<RKASItem[]>(STORAGE_KEYS.RKAS, INITIAL_RKAS_ITEMS);
   });
 
   const [modeRkas, setModeRkas] = useState<ModeRKAS>(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.MODE_RKAS);
-    return (saved as ModeRKAS) || 'Murni';
+    return safeGetStorage<ModeRKAS>(STORAGE_KEYS.MODE_RKAS, 'Murni');
   });
 
   const [bkuTransactions, setBkuTransactions] = useState<BKUTransaction[]>(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.BKU);
-    return saved ? JSON.parse(saved) : INITIAL_BKU_TRANSACTIONS;
+    return safeGetStorage<BKUTransaction[]>(STORAGE_KEYS.BKU, INITIAL_BKU_TRANSACTIONS);
   });
 
   const [mergedGroups, setMergedGroups] = useState<MergedGroup[]>(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.MERGED);
-    return saved ? JSON.parse(saved) : INITIAL_MERGED_GROUPS;
+    return safeGetStorage<MergedGroup[]>(STORAGE_KEYS.MERGED, INITIAL_MERGED_GROUPS);
   });
 
   const [selectedSumberDana, setSelectedSumberDana] = useState<SumberDana | 'all'>('BOS Reguler');
@@ -202,86 +185,83 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [currentTab, setCurrentTab] = useState<AppTab>('dashboard');
 
   const [cashDenomination, setCashDenomination] = useState<CashDenomination>(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.CASH_DENOM);
-    return saved ? JSON.parse(saved) : INITIAL_CASH_DENOMINATION;
+    return safeGetStorage<CashDenomination>(STORAGE_KEYS.CASH_DENOM, INITIAL_CASH_DENOMINATION);
   });
 
   const [bankStatementBalance, setBankStatementBalance] = useState<number>(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.BANK_STMT);
-    return saved ? JSON.parse(saved) : 60588800; // Matches Bank BJB saldo
+    return safeGetStorage<number>(STORAGE_KEYS.BANK_STMT, 60588800);
   });
 
   const [bankAdjustments, setBankAdjustments] = useState<BankReconciliationAdjustment[]>(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.BANK_ADJ);
-    return saved ? JSON.parse(saved) : [];
+    return safeGetStorage<BankReconciliationAdjustment[]>(STORAGE_KEYS.BANK_ADJ, []);
   });
 
   const [arkasSyncStatus, setArkasSyncStatus] = useState<ArkasSyncStatus>(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.ARKAS_STATUS);
-    return saved
-      ? JSON.parse(saved)
-      : {
-          isConnected: true,
-          lastSync: '2026-10-04 14:22:15 WIB',
-          dbPath: 'C:\\Users\\Operator\\AppData\\Local\\ARKAS\\data\\arkas.db',
-          totalSyncedRecords: 48,
-          simulasiMode: true
-        };
+    return safeGetStorage<ArkasSyncStatus>(STORAGE_KEYS.ARKAS_STATUS, {
+      isConnected: true,
+      lastSync: '2026-10-04 14:22:15 WIB',
+      dbPath: 'C:\\Users\\Operator\\AppData\\Local\\ARKAS\\data\\arkas.db',
+      totalSyncedRecords: 48,
+      simulasiMode: true
+    });
   });
 
   const [raporPendidikanItems, setRaporPendidikanItems] = useState<RaporPendidikanItem[]>(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.RAPOR_ITEMS);
-    return saved ? JSON.parse(saved) : SAMPLE_RAPOR_PENDIDIKAN_PRIORITAS;
+    return safeGetStorage<RaporPendidikanItem[]>(STORAGE_KEYS.RAPOR_ITEMS, SAMPLE_RAPOR_PENDIDIKAN_PRIORITAS);
   });
 
   const [rapbsSebelumnyaItems, setRapbsSebelumnyaItems] = useState<RapbsSebelumnyaItem[]>(() => {
-    const saved = localStorage.getItem(STORAGE_KEYS.RAPBS_ITEMS);
-    return saved ? JSON.parse(saved) : SAMPLE_RAPBS_SEBELUMNYA;
+    return safeGetStorage<RapbsSebelumnyaItem[]>(STORAGE_KEYS.RAPBS_ITEMS, SAMPLE_RAPBS_SEBELUMNYA);
   });
 
-  // Save changes to localStorage
+  // Run initial cleanup of obsolete/stale keys on mount
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(schoolProfile));
+    cleanupObsoleteStorage();
+  }, []);
+
+  // Defensive save to localStorage with quota-exceeded immunity
+  useEffect(() => {
+    safeSetStorage(STORAGE_KEYS.PROFILE, schoolProfile);
   }, [schoolProfile]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.RKAS, JSON.stringify(rkasItems));
+    safeSetStorage(STORAGE_KEYS.RKAS, rkasItems);
   }, [rkasItems]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.RAPOR_ITEMS, JSON.stringify(raporPendidikanItems));
+    safeSetStorage(STORAGE_KEYS.RAPOR_ITEMS, raporPendidikanItems);
   }, [raporPendidikanItems]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.RAPBS_ITEMS, JSON.stringify(rapbsSebelumnyaItems));
+    safeSetStorage(STORAGE_KEYS.RAPBS_ITEMS, rapbsSebelumnyaItems);
   }, [rapbsSebelumnyaItems]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.BKU, JSON.stringify(bkuTransactions));
+    safeSetStorage(STORAGE_KEYS.BKU, bkuTransactions);
   }, [bkuTransactions]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.MERGED, JSON.stringify(mergedGroups));
+    safeSetStorage(STORAGE_KEYS.MERGED, mergedGroups);
   }, [mergedGroups]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.MODE_RKAS, modeRkas);
+    safeSetStorage(STORAGE_KEYS.MODE_RKAS, modeRkas);
   }, [modeRkas]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.CASH_DENOM, JSON.stringify(cashDenomination));
+    safeSetStorage(STORAGE_KEYS.CASH_DENOM, cashDenomination);
   }, [cashDenomination]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.BANK_STMT, JSON.stringify(bankStatementBalance));
+    safeSetStorage(STORAGE_KEYS.BANK_STMT, bankStatementBalance);
   }, [bankStatementBalance]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.BANK_ADJ, JSON.stringify(bankAdjustments));
+    safeSetStorage(STORAGE_KEYS.BANK_ADJ, bankAdjustments);
   }, [bankAdjustments]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.ARKAS_STATUS, JSON.stringify(arkasSyncStatus));
+    safeSetStorage(STORAGE_KEYS.ARKAS_STATUS, arkasSyncStatus);
   }, [arkasSyncStatus]);
 
   const updateSchoolProfile = (profile: Partial<SchoolProfile>) => {
@@ -536,6 +516,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setCashDenomination(INITIAL_CASH_DENOMINATION);
     setBankStatementBalance(60588800);
     setBankAdjustments([]);
+    setRaporPendidikanItems(SAMPLE_RAPOR_PENDIDIKAN_PRIORITAS);
+    setRapbsSebelumnyaItems(SAMPLE_RAPBS_SEBELUMNYA);
+    cleanupObsoleteStorage();
   };
 
   // Accurate Financial Calculations matching v3.0.5 fixes

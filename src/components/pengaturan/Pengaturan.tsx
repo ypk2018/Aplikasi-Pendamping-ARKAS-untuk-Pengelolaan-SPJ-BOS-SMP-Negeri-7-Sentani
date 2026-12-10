@@ -16,8 +16,10 @@ import {
   Building,
   UserCheck,
   CreditCard,
-  Check
+  Check,
+  Trash2
 } from 'lucide-react';
+import { cleanupObsoleteStorage } from '../../utils/storage';
 
 export const Pengaturan: React.FC = () => {
   const {
@@ -414,12 +416,22 @@ export const Pengaturan: React.FC = () => {
             <button
               type="button"
               onClick={() => {
+                cleanupObsoleteStorage();
+                alert('Pembersihan cache lama dan perbaikan kuota penyimpanan browser berhasil!');
+              }}
+              className="px-4 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg font-semibold flex items-center gap-1.5 cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Bersihkan Cache &amp; Kuota Browser
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 if (confirm('Kembalikan ke data bawaan demo? Seluruh perubahan lokal akan direset.')) {
                   resetToDefault();
                   setFormData(schoolProfile);
                 }
               }}
-              className="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg font-semibold flex items-center gap-1.5"
+              className="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Reset ke Data Standar Demo
             </button>
