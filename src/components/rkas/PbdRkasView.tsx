@@ -12,10 +12,12 @@ import {
   SAMPLE_RAPBS_SEBELUMNYA,
   downloadTemplateRaporPendidikan,
   downloadTemplateRapbsSebelumnya,
-  parseUniversalRaporFile,
-  parseUniversalRapbsFile,
+  parseUniversalRaporFileWithMeta,
+  parseUniversalRapbsFileWithMeta,
   parsePastedTextRapor,
-  parsePastedTextRapbs
+  parsePastedTextRapbs,
+  RaporParseResult,
+  RapbsParseResult
 } from '../../data/pbdInitialData';
 import { KopSurat } from '../common/KopSurat';
 import { JayapuraHimbauanView } from './JayapuraHimbauanView';
@@ -68,6 +70,8 @@ export const PbdRkasView: React.FC = () => {
   const [isPasteModalOpen, setIsPasteModalOpen] = useState(false);
   const [pasteTarget, setPasteTarget] = useState<'rapor' | 'rapbs'>('rapor');
   const [pastedRawText, setPastedRawText] = useState('');
+  const [raporUploadMeta, setRaporUploadMeta] = useState<Omit<RaporParseResult, 'items'> | null>(null);
+  const [rapbsUploadMeta, setRapbsUploadMeta] = useState<Omit<RapbsParseResult, 'items'> | null>(null);
 
   // Filtered Rapor Items by Capaian & Jenis Dokumen
   const filteredRapor = useMemo(() => {
@@ -186,8 +190,14 @@ export const PbdRkasView: React.FC = () => {
     setIsUploadingRapor(true);
     setUploadError(null);
     try {
-      const parsed = await parseUniversalRaporFile(file);
-      setRaporPendidikanItems(parsed);
+      const result = await parseUniversalRaporFileWithMeta(file);
+      setRaporPendidikanItems(result.items);
+      setRaporUploadMeta({
+        totalSheetsInFile: result.totalSheetsInFile,
+        allSheetNames: result.allSheetNames,
+        sheetSummaries: result.sheetSummaries,
+        fileName: result.fileName
+      });
       setActiveTab('rapor');
     } catch (err: any) {
       setUploadError(`Gagal membaca file Rapor Pendidikan: ${err?.message || 'Format tidak valid'}`);
@@ -205,8 +215,14 @@ export const PbdRkasView: React.FC = () => {
     setIsUploadingRapbs(true);
     setUploadError(null);
     try {
-      const parsed = await parseUniversalRapbsFile(file);
-      setRapbsSebelumnyaItems(parsed);
+      const result = await parseUniversalRapbsFileWithMeta(file);
+      setRapbsSebelumnyaItems(result.items);
+      setRapbsUploadMeta({
+        totalSheetsInFile: result.totalSheetsInFile,
+        allSheetNames: result.allSheetNames,
+        sheetSummaries: result.sheetSummaries,
+        fileName: result.fileName
+      });
       setActiveTab('rapbs');
     } catch (err: any) {
       setUploadError(`Gagal membaca file RAPBS: ${err?.message || 'Format tidak valid'}`);
@@ -214,6 +230,48 @@ export const PbdRkasView: React.FC = () => {
       setIsUploadingRapbs(false);
       e.target.value = '';
     }
+  };
+
+  // Update inline budget on Rapor item
+  const updateRaporBudget = (id: string, newTotal: number) => {
+    const clean = Math.max(0, Math.round(newTotal || 0));
+    const half = Math.round(clean / 2);
+    setRaporPendidikanItems((prev) =>
+      prev.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              kegiatanArkas: {
+                ...item.kegiatanArkas,
+                hargaSatuan: Math.round(clean / Math.max(1, item.kegiatanArkas.volume)),
+                total: clean,
+                distribusiBulan: [0, 0, half, 0, 0, clean - half, 0, 0, 0, 0, 0, 0]
+              }
+            }
+          : item
+      )
+    );
+  };
+
+  // Update inline budget on RAPBS item
+  const updateRapbsBudget = (id: string, newTotal: number) => {
+    const clean = Math.max(0, Math.round(newTotal || 0));
+    const perBulan = Math.round(clean / 12);
+    setRapbsSebelumnyaItems((prev) =>
+      prev.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              hargaSatuan: Math.round(clean / Math.max(1, item.volume)),
+              total: clean,
+              distribusiBulan: [
+                perBulan, perBulan, perBulan, perBulan, perBulan, perBulan,
+                perBulan, perBulan, perBulan, perBulan, perBulan, clean - perBulan * 11
+              ]
+            }
+          : item
+      )
+    );
   };
 
   // Open Paste Modal for user copying from Word / PDF / Web
@@ -387,6 +445,67 @@ export const PbdRkasView: React.FC = () => {
           <div className="mt-4 p-3 bg-rose-500/20 border border-rose-500/40 rounded-xl text-xs text-rose-200 flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
             <span>{uploadError}</span>
+          </div>
+        )}
+
+        {(raporUploadMeta || rapbsUploadMeta) && (
+          <div className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+            {raporUploadMeta && (
+              <div className="p-3 bg-emerald-500/15 border border-emerald-400/35 rounded-xl text-emerald-100 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold flex items-center gap-1.5 text-emerald-300">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    Rapor Diupload: {raporUploadMeta.fileName}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-emerald-400/20 text-emerald-200 font-mono text-[10px] font-bold">
+                    Total {raporUploadMeta.totalSheetsInFile} Sheet
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {raporUploadMeta.sheetSummaries.map((s) => (
+                    <span
+                      key={s.sheetName}
+                      className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
+                        s.skipped
+                          ? 'bg-slate-800/60 border-slate-600 text-slate-300'
+                          : 'bg-emerald-950/60 border-emerald-400/40 text-emerald-200'
+                      }`}
+                      title={s.skipReason || `Header baris ke-${s.headerRowIndex}`}
+                    >
+                      {s.sheetName}: {s.skipped ? 'Dilewati' : `${s.rowCount} baris`}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {rapbsUploadMeta && (
+              <div className="p-3 bg-blue-500/15 border border-blue-400/35 rounded-xl text-blue-100 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold flex items-center gap-1.5 text-blue-200">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    RAPBS Diupload: {rapbsUploadMeta.fileName}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-blue-400/20 text-blue-200 font-mono text-[10px] font-bold">
+                    Total {rapbsUploadMeta.totalSheetsInFile} Sheet
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {rapbsUploadMeta.sheetSummaries.map((s) => (
+                    <span
+                      key={s.sheetName}
+                      className={`px-2 py-0.5 rounded text-[10px] font-medium border ${
+                        s.skipped
+                          ? 'bg-slate-800/60 border-slate-600 text-slate-300'
+                          : 'bg-blue-950/60 border-blue-400/40 text-blue-200'
+                      }`}
+                    >
+                      {s.sheetName}: {s.skipped ? 'Dilewati' : `${s.rowCount} pos`}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -1124,9 +1243,20 @@ export const PbdRkasView: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="lg:text-right shrink-0">
-                      <span className="text-[11px] text-slate-400 block">Pagu Kegiatan ARKAS</span>
-                      <span className="text-base font-black font-mono text-purple-700">
+                    <div className="lg:text-right shrink-0 space-y-1">
+                      <span className="text-[11px] text-slate-400 block">Pagu Kegiatan ARKAS (Rp)</span>
+                      <div className="flex items-center lg:justify-end gap-1.5">
+                        <input
+                          type="number"
+                          min={0}
+                          step={50000}
+                          value={arkas.total}
+                          onChange={(e) => updateRaporBudget(item.id, Number(e.target.value))}
+                          className="w-36 px-2.5 py-1 text-right font-mono font-black text-sm text-purple-800 bg-purple-50/70 border border-purple-200 rounded-lg focus:ring-2 focus:ring-purple-500 outline-hidden"
+                          title="Sesuaikan anggaran riil untuk kegiatan Rapor ini"
+                        />
+                      </div>
+                      <span className="text-[10px] text-slate-400 block font-mono">
                         {formatRupiah(arkas.total)}
                       </span>
                     </div>
@@ -1294,8 +1424,20 @@ export const PbdRkasView: React.FC = () => {
                             +{item.penyesuaianPersen || 0}%
                           </span>
                         </td>
-                        <td className="px-3 py-3 text-right font-mono font-bold text-slate-900">
-                          {formatRupiah(adjustedTotal)}
+                        <td className="px-3 py-3 text-right">
+                          <input
+                            type="number"
+                            min={0}
+                            step={50000}
+                            value={item.total}
+                            onChange={(e) => updateRapbsBudget(item.id, Number(e.target.value))}
+                            className="w-32 px-2 py-1 text-right font-mono font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-md focus:ring-2 focus:ring-blue-500 outline-hidden"
+                          />
+                          {(item.penyesuaianPersen || 0) !== 0 && (
+                            <div className="text-[10px] font-mono text-blue-700 mt-0.5">
+                              Proyeksi: {formatRupiah(adjustedTotal)}
+                            </div>
+                          )}
                         </td>
                       </tr>
                     );

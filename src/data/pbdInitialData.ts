@@ -3,8 +3,19 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { RaporPendidikanItem, RapbsSebelumnyaItem, RKASItem, ModeRKAS } from '../types';
+import { RaporPendidikanItem, RapbsSebelumnyaItem, RKASItem, ModeRKAS, JenisDokumenRapor } from '../types';
 import * as XLSX from 'xlsx';
+import {
+  parseRealRaporExcel,
+  parseRealRapbsExcel,
+  extractStructuredTextFromDocx,
+  extractStructuredTextFromPdf,
+  parseSmartNumber,
+  RaporParseResult,
+  RapbsParseResult
+} from '../utils/documentParser';
+
+export type { RaporParseResult, RapbsParseResult };
 
 export const SAMPLE_RAPOR_PENDIDIKAN_SEMUA: RaporPendidikanItem[] = [
   // =========================================================================
@@ -961,94 +972,8 @@ export function downloadTemplateRapbsSebelumnya(): void {
  * (Laporan Rapor, Rekomendasi Keseluruhan, Rekomendasi Prioritas)
  */
 export async function parseRaporExcelFile(file: File): Promise<RaporPendidikanItem[]> {
-  const data = await file.arrayBuffer();
-  const workbook = XLSX.read(data, { type: 'array' });
-
-  const allItems: RaporPendidikanItem[] = [];
-
-  for (const sheetName of workbook.SheetNames) {
-    const worksheet = workbook.Sheets[sheetName];
-    const rows: Record<string, any>[] = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
-    if (!rows || rows.length === 0) continue;
-
-    const lowerSheet = sheetName.toLowerCase();
-    let defaultJenis: 'laporan_rapor' | 'rekom_keseluruhan' | 'rekom_prioritas' = 'rekom_prioritas';
-    if (lowerSheet.includes('laporan') || lowerSheet.includes('profil') || lowerSheet.includes('indikator')) {
-      defaultJenis = 'laporan_rapor';
-    } else if (lowerSheet.includes('keseluruhan') || lowerSheet.includes('benahi')) {
-      defaultJenis = 'rekom_keseluruhan';
-    } else if (lowerSheet.includes('prioritas')) {
-      defaultJenis = 'rekom_prioritas';
-    }
-
-    rows.forEach((r, i) => {
-      const rowJenisRaw = String(r['Jenis Dokumen'] || r['Kategori Dokumen'] || r['Tipe Dokumen'] || '').toLowerCase();
-      let jenisDokumen = defaultJenis;
-      if (rowJenisRaw.includes('laporan')) jenisDokumen = 'laporan_rapor';
-      else if (rowJenisRaw.includes('keseluruhan')) jenisDokumen = 'rekom_keseluruhan';
-      else if (rowJenisRaw.includes('prioritas')) jenisDokumen = 'rekom_prioritas';
-
-      const kodeIndikator = String(r['Kode Indikator'] || r['Indikator'] || r['Kode'] || `A.${i + 1}`).trim();
-      const namaIndikator = String(r['Nama Indikator Rapor Pendidikan'] || r['Nama Indikator'] || r['Indikator Prioritas'] || 'Indikator Rapor Pendidikan').trim();
-      const subDimensi = String(r['Sub Dimensi'] || r['Dimensi'] || '').trim();
-      const skor = Number(r['Skor Capaian'] || r['Skor'] || 60);
-      const capaianRaw = String(r['Label Capaian (Kurang/Sedang/Baik)'] || r['Capaian'] || r['Kategori'] || 'Sedang').trim().toLowerCase();
-      const capaian: 'Kurang' | 'Sedang' | 'Baik' =
-        capaianRaw.includes('kurang') ? 'Kurang' : capaianRaw.includes('baik') ? 'Baik' : 'Sedang';
-
-      const akarMasalah = String(r['Identifikasi Masalah & Akar Masalah'] || r['Akar Masalah'] || r['Masalah'] || 'Perlu intervensi mutu berkelanjutan').trim();
-      const inspirasiBenahi = String(r['Inspirasi Benahi / Rekomendasi PBD'] || r['Inspirasi Benahi'] || r['Rekomendasi'] || 'Penguatan program mutu satuan pendidikan').trim();
-
-      const kodeStandar = String(r['Kode Standar SNP ARKAS'] || r['Kode Standar'] || '03').trim();
-      const namaStandar = String(r['Nama Standar'] || 'Standar Proses').trim();
-      const kodeKegiatan = String(r['Kode Kegiatan ARKAS'] || r['Kode Kegiatan'] || '03.02.01').trim();
-      const namaKegiatan = String(r['Nama Kegiatan ARKAS'] || r['Nama Kegiatan'] || inspirasiBenahi).trim();
-      const kodeRekening = String(r['Kode Rekening Belanja'] || r['Kode Rekening'] || '5.1.02.01.01.0024').trim();
-      const namaRekening = String(r['Nama Rekening'] || 'Belanja Barang dan Jasa').trim();
-      const uraian = String(r['Uraian Spesifikasi Belanja'] || r['Uraian'] || namaKegiatan).trim();
-      const volume = Number(r['Volume'] || 1);
-      const satuan = String(r['Satuan'] || 'Paket').trim();
-      const hargaSatuan = Number(r['Harga Satuan (Rp)'] || r['Harga Satuan'] || 5000000);
-      const total = Number(r['Total Anggaran (Rp)'] || r['Total Anggaran'] || r['Total'] || volume * hargaSatuan);
-      const kategoriBelanja = (String(r['Kategori Belanja'] || 'Belanja Barang dan Jasa').trim() as any);
-
-      allItems.push({
-        id: `RAPOR-UPLOAD-${Date.now()}-${sheetName.slice(0, 3)}-${i}`,
-        jenisDokumen,
-        kodeIndikator,
-        namaIndikator,
-        subDimensi,
-        skor: isNaN(skor) ? 55 : skor,
-        capaian,
-        akarMasalah,
-        inspirasiBenahi,
-        kegiatanArkas: {
-          kodeStandar: kodeStandar.padStart(2, '0'),
-          namaStandar,
-          kodeKegiatan,
-          namaKegiatan,
-          kodeRekening,
-          namaRekening,
-          uraian,
-          volume: isNaN(volume) ? 1 : volume,
-          satuan,
-          hargaSatuan: isNaN(hargaSatuan) ? total : hargaSatuan,
-          total: isNaN(total) ? 5000000 : total,
-          kategoriBelanja: ['Belanja Pegawai', 'Belanja Barang dan Jasa', 'Belanja Modal'].includes(kategoriBelanja)
-            ? kategoriBelanja
-            : 'Belanja Barang dan Jasa',
-          distribusiBulan: [0, 0, Math.round(total / 2), 0, 0, Math.round(total / 2), 0, 0, 0, 0, 0, 0]
-        },
-        isSelected: jenisDokumen === 'rekom_prioritas'
-      });
-    });
-  }
-
-  if (allItems.length === 0) {
-    throw new Error('File Excel tidak memuat baris data yang valid atau format tabel tidak dikenali.');
-  }
-
-  return allItems;
+  const result = await parseRealRaporExcel(file);
+  return result.items;
 }
 
 /**
@@ -1139,289 +1064,330 @@ export function sortAndHarmonizeRkas(
  * Parses user-uploaded Excel file for RAPBS Tahun Sebelumnya
  */
 export async function parseRapbsExcelFile(file: File): Promise<RapbsSebelumnyaItem[]> {
-  const data = await file.arrayBuffer();
-  const workbook = XLSX.read(data, { type: 'array' });
-  const firstSheetName = workbook.SheetNames[0];
-  const worksheet = workbook.Sheets[firstSheetName];
-  const rows: Record<string, any>[] = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
-
-  if (rows.length === 0) {
-    throw new Error('File Excel RAPBS kosong atau format tabel tidak dikenali.');
-  }
-
-  const result: RapbsSebelumnyaItem[] = rows.map((r, i) => {
-    const tahun = Number(r['Tahun Anggaran'] || r['Tahun'] || 2025);
-    const posBelanja = String(r['Pos Belanja Rutin Sekolah'] || r['Pos Belanja'] || r['Nama Pos'] || `Pos Operasional ${i + 1}`).trim();
-    const kodeStandar = String(r['Kode Standar SNP'] || r['Kode Standar'] || '08').trim();
-    const namaStandar = String(r['Nama Standar'] || 'Standar Pengelolaan').trim();
-    const kodeKegiatan = String(r['Kode Kegiatan ARKAS'] || r['Kode Kegiatan'] || '08.01.01').trim();
-    const namaKegiatan = String(r['Nama Kegiatan'] || posBelanja).trim();
-    const kodeRekening = String(r['Kode Rekening Belanja'] || r['Kode Rekening'] || '5.1.02.01.01.0024').trim();
-    const namaRekening = String(r['Nama Rekening'] || 'Belanja Operasional').trim();
-    const uraian = String(r['Uraian Rincian Belanja'] || r['Uraian'] || posBelanja).trim();
-    const volume = Number(r['Volume'] || 1);
-    const satuan = String(r['Satuan'] || 'Kegiatan').trim();
-    const hargaSatuan = Number(r['Harga Satuan (Rp)'] || r['Harga Satuan'] || 1000000);
-    const total = Number(r['Total Pagu (Rp)'] || r['Total Pagu'] || r['Total'] || volume * hargaSatuan);
-    const kategoriBelanja = (String(r['Kategori Belanja'] || 'Belanja Barang dan Jasa').trim() as any);
-    const sumberDana = (String(r['Sumber Dana'] || 'BOS Reguler').trim() as any);
-
-    // Default monthly distribution for 12 months if recurring
-    const perBulan = Math.round(total / 12);
-    const distBulan = [perBulan, perBulan, perBulan, perBulan, perBulan, perBulan, perBulan, perBulan, perBulan, perBulan, perBulan, total - (perBulan * 11)];
-
-    return {
-      id: `RAPBS-UPLOAD-${Date.now()}-${i}`,
-      tahun: isNaN(tahun) ? 2025 : tahun,
-      posBelanja,
-      kodeStandar,
-      namaStandar,
-      kodeKegiatan,
-      namaKegiatan,
-      kodeRekening,
-      namaRekening,
-      uraian,
-      volume: isNaN(volume) ? 1 : volume,
-      satuan,
-      hargaSatuan: isNaN(hargaSatuan) ? total : hargaSatuan,
-      total: isNaN(total) ? 1000000 : total,
-      kategoriBelanja: ['Belanja Pegawai', 'Belanja Barang dan Jasa', 'Belanja Modal'].includes(kategoriBelanja)
-        ? kategoriBelanja
-        : 'Belanja Barang dan Jasa',
-      sumberDana: ['BOS Reguler', 'BOS Kinerja', 'BOS Afirmasi', 'SiLPA BOS'].includes(sumberDana)
-        ? sumberDana
-        : 'BOS Reguler',
-      distribusiBulan: distBulan,
-      penyesuaianPersen: 0,
-      isSelected: true
-    };
-  });
-
-  return result;
+  const result = await parseRealRapbsExcel(file);
+  return result.items;
 }
 
 /**
- * Extracts plain text from a Word (.docx) ArrayBuffer by reading <w:t> tags
- */
-export function extractTextFromDocx(buffer: ArrayBuffer): string {
-  try {
-    const bytes = new Uint8Array(buffer);
-    const decoder = new TextDecoder('utf-8', { fatal: false });
-    const content = decoder.decode(bytes);
-    
-    // Look for <w:t> tags in the Word XML structure
-    const textMatches = content.match(/<w:t[^>]*>(.*?)<\/w:t>/g);
-    if (textMatches && textMatches.length > 0) {
-      return textMatches
-        .map((tag) => tag.replace(/<[^>]+>/g, ''))
-        .filter(Boolean)
-        .join(' ');
-    }
-  } catch (err) {
-    console.warn('Docx fast text extraction failed:', err);
-  }
-  return '';
-}
-
-/**
- * Parses user-pasted text or Word text into Rapor Pendidikan items
+ * Parses pasted text or Word/PDF extracted lines into real Rapor Pendidikan items
  */
 export function parsePastedTextRapor(text: string): RaporPendidikanItem[] {
   if (!text || text.trim().length === 0) {
     throw new Error('Teks yang ditempel kosong.');
   }
 
-  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const lines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 3);
+
   const items: RaporPendidikanItem[] = [];
+  let currentJenis: JenisDokumenRapor = 'rekom_prioritas';
 
-  // Look for lines containing indicators like A.1, A.2, A.3, D.1, D.4, D.8
   lines.forEach((line, idx) => {
-    const match = line.match(/(A\.[1-9]|D\.[1-9]|B\.[1-9]|C\.[1-9]|E\.[1-9])/i);
-    const kodeIndikator = match ? match[1].toUpperCase() : `A.${idx + 1}`;
+    const lower = line.toLowerCase();
+    // Detect section headers in pasted or Word/PDF documents
+    if (lower.includes('laporan rapor') && line.length < 60) {
+      currentJenis = 'laporan_rapor';
+      return;
+    }
+    if ((lower.includes('rekomendasi keseluruhan') || lower.includes('rekom keseluruhan')) && line.length < 60) {
+      currentJenis = 'rekom_keseluruhan';
+      return;
+    }
+    if ((lower.includes('rekomendasi prioritas') || lower.includes('rekom prioritas')) && line.length < 60) {
+      currentJenis = 'rekom_prioritas';
+      return;
+    }
 
-    let namaIndikator = 'Indikator Prioritas Mutu';
-    if (/literasi/i.test(line)) namaIndikator = 'Kemampuan Literasi';
-    else if (/numerasi/i.test(line)) namaIndikator = 'Kemampuan Numerasi';
-    else if (/karakter/i.test(line)) namaIndikator = 'Karakter Profil Pelajar Pancasila';
-    else if (/keamanan|tppk|perundungan/i.test(line)) namaIndikator = 'Iklim Keamanan Satuan Pendidikan';
-    else if (/kualitas|pembelajaran/i.test(line)) namaIndikator = 'Kualitas Pembelajaran';
-    else if (/kebhinekaan|toleransi/i.test(line)) namaIndikator = 'Iklim Kebhinekaan';
+    // Split by tab or pipe if tabular copy-paste from Excel / Word table
+    const cols = line.includes('\t')
+      ? line.split('\t').map((c) => c.trim()).filter(Boolean)
+      : line.includes('|')
+      ? line.split('|').map((c) => c.trim()).filter(Boolean)
+      : [line];
 
-    // Extract any number that looks like budget or score
-    const numbers = line.match(/\b\d{1,3}(?:\.\d{3})*(?:,\d+)?\b/g) || [];
-    let total = 7500000;
-    for (const num of numbers) {
-      const clean = parseInt(num.replace(/\./g, '').replace(/,/g, ''), 10);
-      if (clean >= 100000) {
+    // Skip likely header line
+    if (
+      cols.length > 1 &&
+      /^(no|kode|indikator|identifikasi)$/i.test(cols[0]) &&
+      /(capaian|skor|akar masalah|benahi)/i.test(line)
+    ) {
+      return;
+    }
+
+    const match = line.match(/\b([A-E]\.\d+(?:\.\d+)?)\b/i);
+    const kodeIndikator = match ? match[1].toUpperCase() : `IND-${items.length + 1}`;
+
+    let namaIndikator = cols[0] && cols[0].length > 3 ? cols[0] : line.slice(0, 70);
+    if (cols.length >= 2 && /^\d+$/.test(cols[0])) {
+      namaIndikator = cols[1];
+    }
+
+    // Extract score (0-100) if present
+    let skor = 0;
+    const scoreMatch = line.match(/skor\s*[:=]?\s*(\d{1,3}(?:[.,]\d{1,2})?)/i);
+    if (scoreMatch) {
+      skor = parseSmartNumber(scoreMatch[1], 0);
+    }
+
+    // Extract budget only if explicitly present (e.g. Rp 12.500.000 or >= 50.000)
+    const moneyMatches = line.match(/(?:rp\.?\s*)?\b\d{1,3}(?:\.\d{3})+(?:,\d+)?\b/gi) || [];
+    let total = 0;
+    for (const num of moneyMatches) {
+      const clean = parseSmartNumber(num, 0);
+      if (clean >= 50000) {
         total = clean;
         break;
       }
     }
 
+    const capaian: 'Kurang' | 'Sedang' | 'Baik' = /kurang|jauh di bawah/i.test(line)
+      ? 'Kurang'
+      : /baik|di atas|mencapai/i.test(line)
+      ? 'Baik'
+      : 'Sedang';
+
+    const akarMasalah = cols[1] && cols[1] !== namaIndikator ? cols[1] : line;
+    const inspirasiBenahi = cols[2] || cols[cols.length - 1] || line;
+
     items.push({
-      id: `RAPOR-PASTE-${Date.now()}-${idx}`,
+      id: `RAPOR-TEXT-${Date.now()}-${idx}`,
+      jenisDokumen: currentJenis,
       kodeIndikator,
       namaIndikator,
-      skor: 55,
-      capaian: /kurang/i.test(line) ? 'Kurang' : /baik/i.test(line) ? 'Baik' : 'Sedang',
-      akarMasalah: line.length > 20 ? line.substring(0, 120) : 'Perlu intervensi peningkatan kompetensi',
-      inspirasiBenahi: 'Penguatan komunitas belajar guru dan pemanfaatan media ajar kontekstual',
+      skor,
+      capaian,
+      akarMasalah,
+      inspirasiBenahi,
       kegiatanArkas: {
         kodeStandar: '03',
         namaStandar: 'Standar Proses',
         kodeKegiatan: '03.02.04',
-        namaKegiatan: `Program Peningkatan ${namaIndikator}`,
+        namaKegiatan: cols[3] || inspirasiBenahi.slice(0, 100),
         kodeRekening: '5.1.02.01.01.0024',
-        namaRekening: 'Belanja Barang dan Jasa Mutu Pembelajaran',
-        uraian: line.length > 10 ? line : `Pengadaan sarana pendukung ${namaIndikator}`,
+        namaRekening: 'Belanja Barang dan Jasa',
+        uraian: line,
         volume: 1,
         satuan: 'Paket',
         hargaSatuan: total,
         total,
         kategoriBelanja: 'Belanja Barang dan Jasa',
-        distribusiBulan: [0, 0, Math.round(total / 2), 0, 0, Math.round(total / 2), 0, 0, 0, 0, 0, 0]
+        distribusiBulan: [0, 0, Math.round(total / 2), 0, 0, total - Math.round(total / 2), 0, 0, 0, 0, 0, 0]
       },
-      isSelected: true
+      isSelected: currentJenis === 'rekom_prioritas'
     });
   });
 
   if (items.length === 0) {
-    items.push({
-      id: `RAPOR-PASTE-${Date.now()}`,
-      kodeIndikator: 'A.1',
-      namaIndikator: 'Peningkatan Mutu Rapor Pendidikan',
-      skor: 55,
-      capaian: 'Sedang',
-      akarMasalah: text.substring(0, 150),
-      inspirasiBenahi: 'Pelatihan guru dan pengadaan bahan pembelajaran bermutu',
-      kegiatanArkas: {
-        kodeStandar: '03',
-        namaStandar: 'Standar Proses',
-        kodeKegiatan: '03.02.01',
-        namaKegiatan: 'Intervensi Mutu Rapor Pendidikan Sekolah',
-        kodeRekening: '5.1.02.01.01.0024',
-        namaRekening: 'Belanja Bahan Pembelajaran',
-        uraian: text.substring(0, 100),
-        volume: 1,
-        satuan: 'Paket',
-        hargaSatuan: 10000000,
-        total: 10000000,
-        kategoriBelanja: 'Belanja Barang dan Jasa',
-        distribusiBulan: [0, 0, 5000000, 0, 0, 5000000, 0, 0, 0, 0, 0, 0]
-      },
-      isSelected: true
-    });
+    throw new Error('Tidak ditemukan baris data Rapor Pendidikan yang dapat diekstrak dari teks tersebut.');
   }
 
   return items;
 }
 
 /**
- * Universal file parser for Rapor Pendidikan supporting Excel, Word, PDF, and Text
+ * Universal file parser for Rapor Pendidikan returning items + multi-sheet metadata
  */
-export async function parseUniversalRaporFile(file: File): Promise<RaporPendidikanItem[]> {
+export async function parseUniversalRaporFileWithMeta(file: File): Promise<RaporParseResult> {
   const fileName = file.name.toLowerCase();
 
-  // 1. Excel / CSV files
+  // 1. Excel / CSV files (inspects all sheets: Laporan Rapor, Rekom Keseluruhan, Rekom Prioritas)
   if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls') || fileName.endsWith('.csv')) {
-    return await parseRaporExcelFile(file);
+    return await parseRealRaporExcel(file);
   }
 
   // 2. Word (.docx / .doc) files
   if (fileName.endsWith('.docx') || fileName.endsWith('.doc')) {
     const buffer = await file.arrayBuffer();
-    const extracted = extractTextFromDocx(buffer);
+    const extracted = await extractStructuredTextFromDocx(buffer);
     if (extracted && extracted.length > 20) {
-      return parsePastedTextRapor(extracted);
+      const items = parsePastedTextRapor(extracted);
+      return {
+        items,
+        totalSheetsInFile: 1,
+        allSheetNames: [file.name],
+        sheetSummaries: [{ sheetName: file.name, rowCount: items.length, headerRowIndex: 1 }],
+        fileName: file.name
+      };
     }
+    throw new Error(`Dokumen Word "${file.name}" tidak dapat dibaca teks tabelnya. Gunakan format .xlsx / .docx atau salin teks lewat tombol Tempel Teks.`);
   }
 
-  // 3. Plain text / PDF binary text stream reading
-  try {
-    const text = await file.text();
-    if (text && text.length > 20) {
-      return parsePastedTextRapor(text);
+  // 3. PDF files
+  if (fileName.endsWith('.pdf')) {
+    const buffer = await file.arrayBuffer();
+    const extracted = await extractStructuredTextFromPdf(buffer);
+    if (extracted && extracted.length > 20) {
+      const items = parsePastedTextRapor(extracted);
+      return {
+        items,
+        totalSheetsInFile: 1,
+        allSheetNames: [file.name],
+        sheetSummaries: [{ sheetName: file.name, rowCount: items.length, headerRowIndex: 1 }],
+        fileName: file.name
+      };
     }
-  } catch (err) {
-    console.warn('File text read fallback:', err);
+    throw new Error(`PDF "${file.name}" berbentuk hasil scan/gambar atau terenkripsi sehingga tidak ada teks yang bisa diekstrak. Silakan upload file Excel (.xlsx) asli Rapor Pendidikan atau salin teks melalui tombol Tempel Teks.`);
   }
 
-  return SAMPLE_RAPOR_PENDIDIKAN_PRIORITAS;
+  // 4. Plain text / CSV fallback
+  const text = await file.text();
+  if (text && text.trim().length > 10) {
+    const items = parsePastedTextRapor(text);
+    return {
+      items,
+      totalSheetsInFile: 1,
+      allSheetNames: [file.name],
+      sheetSummaries: [{ sheetName: file.name, rowCount: items.length, headerRowIndex: 1 }],
+      fileName: file.name
+    };
+  }
+
+  throw new Error(`Format file "${file.name}" tidak didukung atau isi file kosong.`);
+}
+
+export async function parseUniversalRaporFile(file: File): Promise<RaporPendidikanItem[]> {
+  const res = await parseUniversalRaporFileWithMeta(file);
+  return res.items;
 }
 
 /**
- * Universal file parser for RAPBS / RAPDB supporting Excel, Word, PDF, and Text
+ * Universal file parser for RAPBS / RAPDB returning items + sheet metadata
  */
-export async function parseUniversalRapbsFile(file: File): Promise<RapbsSebelumnyaItem[]> {
+export async function parseUniversalRapbsFileWithMeta(file: File): Promise<RapbsParseResult> {
   const fileName = file.name.toLowerCase();
 
   // 1. Excel / CSV files
   if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls') || fileName.endsWith('.csv')) {
-    return await parseRapbsExcelFile(file);
+    return await parseRealRapbsExcel(file);
   }
 
-  // 2. Word / Text files
+  // 2. Word files
   if (fileName.endsWith('.docx') || fileName.endsWith('.doc')) {
     const buffer = await file.arrayBuffer();
-    const extracted = extractTextFromDocx(buffer);
+    const extracted = await extractStructuredTextFromDocx(buffer);
     if (extracted && extracted.length > 20) {
-      return parsePastedTextRapbs(extracted);
+      const items = parsePastedTextRapbs(extracted);
+      return {
+        items,
+        totalSheetsInFile: 1,
+        allSheetNames: [file.name],
+        sheetSummaries: [{ sheetName: file.name, mappedCategory: 'rapbs', rowCount: items.length, headerRowIndex: 1 }],
+        fileName: file.name
+      };
     }
+    throw new Error(`Dokumen Word "${file.name}" tidak memuat teks/tabel yang dapat diekstrak.`);
   }
 
-  try {
-    const text = await file.text();
-    if (text && text.length > 20) {
-      return parsePastedTextRapbs(text);
+  // 3. PDF files
+  if (fileName.endsWith('.pdf')) {
+    const buffer = await file.arrayBuffer();
+    const extracted = await extractStructuredTextFromPdf(buffer);
+    if (extracted && extracted.length > 20) {
+      const items = parsePastedTextRapbs(extracted);
+      return {
+        items,
+        totalSheetsInFile: 1,
+        allSheetNames: [file.name],
+        sheetSummaries: [{ sheetName: file.name, mappedCategory: 'rapbs', rowCount: items.length, headerRowIndex: 1 }],
+        fileName: file.name
+      };
     }
-  } catch (err) {
-    console.warn('File text read fallback for RAPBS:', err);
+    throw new Error(`PDF "${file.name}" tidak memuat teks yang dapat diekstrak (kemungkinan berupa hasil scan/gambar). Silakan upload file Excel RAPBS/RKAS atau tempel teks rinciannya.`);
   }
 
-  return SAMPLE_RAPBS_SEBELUMNYA;
+  // 4. Plain text
+  const text = await file.text();
+  if (text && text.trim().length > 10) {
+    const items = parsePastedTextRapbs(text);
+    return {
+      items,
+      totalSheetsInFile: 1,
+      allSheetNames: [file.name],
+      sheetSummaries: [{ sheetName: file.name, mappedCategory: 'rapbs', rowCount: items.length, headerRowIndex: 1 }],
+      fileName: file.name
+    };
+  }
+
+  throw new Error(`Format file "${file.name}" tidak didukung atau isi file kosong.`);
+}
+
+export async function parseUniversalRapbsFile(file: File): Promise<RapbsSebelumnyaItem[]> {
+  const res = await parseUniversalRapbsFileWithMeta(file);
+  return res.items;
 }
 
 /**
- * Parses pasted text into RAPBS items
+ * Parses pasted text or Word/PDF lines into real RAPBS items
  */
 export function parsePastedTextRapbs(text: string): RapbsSebelumnyaItem[] {
   if (!text || text.trim().length === 0) {
     throw new Error('Teks yang ditempel kosong.');
   }
 
-  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length > 3);
   const items: RapbsSebelumnyaItem[] = [];
 
   lines.forEach((line, idx) => {
+    const cols = line.includes('\t')
+      ? line.split('\t').map((c) => c.trim()).filter(Boolean)
+      : line.includes('|')
+      ? line.split('|').map((c) => c.trim()).filter(Boolean)
+      : [line];
+
+    // Skip header lines
+    if (cols.length > 1 && /^(no|kode|uraian|pos belanja)$/i.test(cols[0]) && /(volume|harga|total|jumlah)/i.test(line)) {
+      return;
+    }
+
     // Extract nominal
-    const numbers = line.match(/\b\d{1,3}(?:\.\d{3})*(?:,\d+)?\b/g) || [];
-    let total = 5000000;
-    for (const num of numbers) {
-      const clean = parseInt(num.replace(/\./g, '').replace(/,/g, ''), 10);
-      if (clean >= 100000) {
+    const numbers = line.match(/(?:rp\.?\s*)?\b\d{1,3}(?:\.\d{3})+(?:,\d+)?\b/gi) || [];
+    let total = 0;
+    for (let j = numbers.length - 1; j >= 0; j--) {
+      const clean = parseSmartNumber(numbers[j], 0);
+      if (clean >= 10000) {
         total = clean;
         break;
       }
     }
 
     const isHonor = /honor|gaji|pegawai|guru|tendik|upah/i.test(line);
+    const isModal = /laptop|chromebook|proyektor|komputer|meja|kursi|lemari|printer|modal/i.test(line);
+    const label = cols.length >= 2 && /^\d+$/.test(cols[0]) ? cols[1] : cols[0];
 
     items.push({
-      id: `RAPBS-PASTE-${Date.now()}-${idx}`,
+      id: `RAPBS-TEXT-${Date.now()}-${idx}`,
       tahun: 2025,
-      posBelanja: line.length > 10 ? line.substring(0, 80) : `Pos Belanja Rutin ${idx + 1}`,
-      kodeStandar: isHonor ? '05' : '08',
-      namaStandar: isHonor ? 'Standar Pendidik dan Tenaga Kependidikan' : 'Standar Pengelolaan',
-      kodeKegiatan: isHonor ? '05.02.01' : '08.01.01',
-      namaKegiatan: line.length > 10 ? line.substring(0, 80) : `Operasional Sekolah ${idx + 1}`,
-      kodeRekening: isHonor ? '5.1.02.02.01.0013' : '5.1.02.01.01.0024',
-      namaRekening: isHonor ? 'Belanja Jasa Tenaga Kependidikan' : 'Belanja Operasional Kantor',
+      posBelanja: label.slice(0, 90),
+      kodeStandar: isHonor ? '05' : isModal ? '06' : '08',
+      namaStandar: isHonor
+        ? 'Standar Pendidik dan Tenaga Kependidikan'
+        : isModal
+        ? 'Standar Sarana dan Prasarana'
+        : 'Standar Pengelolaan',
+      kodeKegiatan: isHonor ? '05.05.01' : isModal ? '06.05.08' : '08.01.01',
+      namaKegiatan: label.slice(0, 90),
+      kodeRekening: isHonor
+        ? '5.1.02.02.01.0013'
+        : isModal
+        ? '5.2.02.10.01.0002'
+        : '5.1.02.01.01.0024',
+      namaRekening: isHonor
+        ? 'Belanja Jasa Tenaga Pendidikan'
+        : isModal
+        ? 'Belanja Modal Peralatan dan Mesin'
+        : 'Belanja Barang dan Jasa',
       uraian: line,
       volume: 1,
       satuan: 'Tahun',
       hargaSatuan: total,
       total,
-      kategoriBelanja: isHonor ? 'Belanja Pegawai' : 'Belanja Barang dan Jasa',
+      kategoriBelanja: isHonor
+        ? 'Belanja Pegawai'
+        : isModal
+        ? 'Belanja Modal'
+        : 'Belanja Barang dan Jasa',
       sumberDana: 'BOS Reguler',
       distribusiBulan: [
         Math.round(total / 12), Math.round(total / 12), Math.round(total / 12),
@@ -1434,7 +1400,11 @@ export function parsePastedTextRapbs(text: string): RapbsSebelumnyaItem[] {
     });
   });
 
-  return items.length > 0 ? items : SAMPLE_RAPBS_SEBELUMNYA;
+  if (items.length === 0) {
+    throw new Error('Tidak ditemukan rincian anggaran RAPBS yang valid dari teks yang ditempel.');
+  }
+
+  return items;
 }
 
 /**
