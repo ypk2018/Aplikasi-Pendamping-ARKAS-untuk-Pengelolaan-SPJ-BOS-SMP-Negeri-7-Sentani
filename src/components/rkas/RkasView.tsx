@@ -21,8 +21,10 @@ import {
   Trash2,
   PieChart,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  ShieldCheck
 } from 'lucide-react';
+import { DigitalSignaturePdfModal } from '../common/DigitalSignaturePdfModal';
 
 type FormatTampilan = 'snp' | 'rekening' | 'distribusi' | 'rekap_triwulan';
 
@@ -43,6 +45,7 @@ export const RkasView: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<RKASItem | null>(null);
+  const [isPdfModalOpen, setIsPdfModalOpen] = useState(false);
 
   // Filtered RKAS Items
   const filteredItems = useMemo(() => {
@@ -306,6 +309,12 @@ export const RkasView: React.FC = () => {
               className="px-3.5 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" /> Export Excel (.xlsx)
+            </button>
+            <button
+              onClick={() => setIsPdfModalOpen(true)}
+              className="px-3.5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-xs cursor-pointer"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" /> Export PDF (TTE Kepala Sekolah)
             </button>
             <button
               onClick={handlePrint}
@@ -643,6 +652,30 @@ export const RkasView: React.FC = () => {
             addRkasItem(itemData);
           }
         }}
+      />
+
+      {/* TTE Official Digital Signature PDF Modal */}
+      <DigitalSignaturePdfModal
+        isOpen={isPdfModalOpen}
+        onClose={() => setIsPdfModalOpen(false)}
+        schoolProfile={schoolProfile}
+        title={`RINGKASAN RENCANA KEGIATAN DAN ANGGARAN SEKOLAH (RKAS ${modeRkas})`}
+        subtitle="Dokumen Pengesahan Resmi Kertas Kerja Anggaran Satuan Pendidikan BOSP"
+        sumberDana={filterSumber === 'all' ? 'Semua Sumber Dana BOSP' : filterSumber}
+        periodLabel={`Tahun Anggaran ${schoolProfile.tahunAnggaran || 2026}`}
+        totalNominal={totals.totalPagu}
+        itemCount={filteredItems.length}
+        tableHeaders={['No', 'Standar SNP', 'Kode Kegiatan', 'Uraian Kegiatan / Rekening', 'Jumlah (Rp)']}
+        tableRows={filteredItems.map((item, idx) => [
+          idx + 1,
+          `SNP ${item.kodeStandar} - ${item.namaStandar}`,
+          item.kodeKegiatan,
+          `${item.namaKegiatan}\nRek: ${item.kodeRekening} - ${item.uraian}`,
+          formatRupiah(item.total)
+        ])}
+        summaryFooter={[
+          { label: 'Total Pagu Anggaran RKAS', value: formatRupiah(totals.totalPagu) }
+        ]}
       />
     </div>
   );

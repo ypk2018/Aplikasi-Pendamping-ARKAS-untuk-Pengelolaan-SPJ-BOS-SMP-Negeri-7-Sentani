@@ -24,8 +24,10 @@ import {
   ArrowUpRight,
   ArrowDownLeft,
   AlertCircle,
-  Receipt
+  Receipt,
+  ShieldCheck
 } from 'lucide-react';
+import { DigitalSignaturePdfModal } from '../common/DigitalSignaturePdfModal';
 
 export const BkuGeneral: React.FC = () => {
   const {
@@ -45,6 +47,7 @@ export const BkuGeneral: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isCetakOpen, setIsCetakOpen] = useState(false);
   const [isGabungOpen, setIsGabungOpen] = useState(false);
+  const [isPdfModalOpen, setIsPdfModalOpen] = useState(false);
   const [activeTrx, setActiveTrx] = useState<BKUTransaction | null>(null);
 
   // Filtered & Sorted Transactions with accurate running balance computation (v3.0.5 fix)
@@ -157,6 +160,12 @@ export const BkuGeneral: React.FC = () => {
             className="px-3.5 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" /> Export Excel (.xlsx)
+          </button>
+          <button
+            onClick={() => setIsPdfModalOpen(true)}
+            className="px-3.5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-xs cursor-pointer"
+          >
+            <ShieldCheck className="w-3.5 h-3.5" /> Export PDF (TTE Kepala Sekolah)
           </button>
           <button
             onClick={handlePrint}
@@ -483,6 +492,34 @@ export const BkuGeneral: React.FC = () => {
       <GabungTransaksiModal
         isOpen={isGabungOpen}
         onClose={() => setIsGabungOpen(false)}
+      />
+
+      {/* TTE Official Digital Signature PDF Modal for BKU */}
+      <DigitalSignaturePdfModal
+        isOpen={isPdfModalOpen}
+        onClose={() => setIsPdfModalOpen(false)}
+        schoolProfile={schoolProfile}
+        title="BUKU KAS UMUM (BKU) REKAPITULASI TRANSAKSI BOSP"
+        subtitle="Laporan Penatausahaan Keuangan Sekolah Berdasarkan Sumber Dana & Periode"
+        sumberDana={selectedSumberDana === 'all' ? 'Semua Sumber Dana BOSP' : selectedSumberDana}
+        periodLabel={selectedBulan === 'all' ? 'Tahun Anggaran 2026' : `Bulan Ke-${selectedBulan} Tahun 2026`}
+        totalNominal={totals.saldoAkhir}
+        itemCount={processedTransactions.length}
+        tableHeaders={['No', 'Tanggal', 'No. Bukti', 'Uraian Transaksi', 'Penerimaan (Debet)', 'Pengeluaran (Kredit)', 'Saldo (Rp)']}
+        tableRows={processedTransactions.map((trx, idx) => [
+          idx + 1,
+          trx.tanggal,
+          trx.noBukti,
+          `${trx.uraian}${trx.penerima ? ` (${trx.penerima})` : ''}`,
+          trx.debet > 0 ? formatRupiah(trx.debet) : '-',
+          trx.kredit > 0 ? formatRupiah(trx.kredit) : '-',
+          formatRupiah(trx.calculatedSaldo)
+        ])}
+        summaryFooter={[
+          { label: 'Total Penerimaan (Debet)', value: formatRupiah(totals.debet) },
+          { label: 'Total Pengeluaran (Kredit)', value: formatRupiah(totals.kredit) },
+          { label: 'Saldo Kas Akhir BKU', value: formatRupiah(totals.saldoAkhir) }
+        ]}
       />
     </div>
   );

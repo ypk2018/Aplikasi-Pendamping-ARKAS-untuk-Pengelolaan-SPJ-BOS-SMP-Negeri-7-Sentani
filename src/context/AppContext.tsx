@@ -207,11 +207,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   });
 
   const [raporPendidikanItems, setRaporPendidikanItems] = useState<RaporPendidikanItem[]>(() => {
-    return safeGetStorage<RaporPendidikanItem[]>(STORAGE_KEYS.RAPOR_ITEMS, SAMPLE_RAPOR_PENDIDIKAN_PRIORITAS);
+    return safeGetStorage<RaporPendidikanItem[]>(STORAGE_KEYS.RAPOR_ITEMS, []);
   });
 
   const [rapbsSebelumnyaItems, setRapbsSebelumnyaItems] = useState<RapbsSebelumnyaItem[]>(() => {
-    return safeGetStorage<RapbsSebelumnyaItem[]>(STORAGE_KEYS.RAPBS_ITEMS, SAMPLE_RAPBS_SEBELUMNYA);
+    return safeGetStorage<RapbsSebelumnyaItem[]>(STORAGE_KEYS.RAPBS_ITEMS, []);
   });
 
   // Run initial cleanup of obsolete/stale keys on mount
@@ -516,8 +516,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setCashDenomination(INITIAL_CASH_DENOMINATION);
     setBankStatementBalance(60588800);
     setBankAdjustments([]);
-    setRaporPendidikanItems(SAMPLE_RAPOR_PENDIDIKAN_PRIORITAS);
-    setRapbsSebelumnyaItems(SAMPLE_RAPBS_SEBELUMNYA);
+    setRaporPendidikanItems([]);
+    setRapbsSebelumnyaItems([]);
     cleanupObsoleteStorage();
   };
 
