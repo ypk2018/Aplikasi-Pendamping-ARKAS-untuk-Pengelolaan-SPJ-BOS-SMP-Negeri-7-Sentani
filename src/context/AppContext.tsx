@@ -27,8 +27,6 @@ import {
   INITIAL_CASH_DENOMINATION
 } from '../data/initialData';
 import {
-  SAMPLE_RAPOR_PENDIDIKAN_PRIORITAS,
-  SAMPLE_RAPBS_SEBELUMNYA,
   sortAndHarmonizeRkas
 } from '../data/pbdInitialData';
 import {
@@ -76,7 +74,7 @@ interface AppContextType {
   rapbsSebelumnyaItems: RapbsSebelumnyaItem[];
   setRapbsSebelumnyaItems: React.Dispatch<React.SetStateAction<RapbsSebelumnyaItem[]>>;
   applyPbdToRkas: (selectedRapor: RaporPendidikanItem[], selectedRapbs: RapbsSebelumnyaItem[], replaceAll?: boolean) => void;
-  loadSamplePbdData: () => void;
+  clearPbdData: () => void;
 
 
   bkuTransactions: BKUTransaction[];
@@ -238,11 +236,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   });
 
   const [raporPendidikanItems, setRaporPendidikanItems] = useState<RaporPendidikanItem[]>(() => {
-    return safeGetStorage<RaporPendidikanItem[]>(STORAGE_KEYS.RAPOR_ITEMS, []);
+    const stored = safeGetStorage<RaporPendidikanItem[]>(STORAGE_KEYS.RAPOR_ITEMS, []);
+    const filtered = stored.filter((i) => !/^RAPOR-(PRIO|KES|LAP)-\d+$/.test(i.id));
+    return filtered;
   });
 
   const [rapbsSebelumnyaItems, setRapbsSebelumnyaItems] = useState<RapbsSebelumnyaItem[]>(() => {
-    return safeGetStorage<RapbsSebelumnyaItem[]>(STORAGE_KEYS.RAPBS_ITEMS, []);
+    const stored = safeGetStorage<RapbsSebelumnyaItem[]>(STORAGE_KEYS.RAPBS_ITEMS, []);
+    const filtered = stored.filter((i) => !/^RAPBS-25-\d+$/.test(i.id));
+    return filtered;
   });
 
   // Run initial cleanup of obsolete/stale keys on mount
@@ -376,9 +378,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
-  const loadSamplePbdData = () => {
-    setRaporPendidikanItems(SAMPLE_RAPOR_PENDIDIKAN_PRIORITAS);
-    setRapbsSebelumnyaItems(SAMPLE_RAPBS_SEBELUMNYA);
+  const clearPbdData = () => {
+    setRaporPendidikanItems([]);
+    setRapbsSebelumnyaItems([]);
   };
 
   const applyPbdToRkas = (
@@ -677,7 +679,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         rapbsSebelumnyaItems,
         setRapbsSebelumnyaItems,
         applyPbdToRkas,
-        loadSamplePbdData,
+        clearPbdData,
         bkuTransactions,
         addBkuTransaction,
         updateBkuTransaction,

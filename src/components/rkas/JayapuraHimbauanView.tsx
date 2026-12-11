@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { KopSurat } from '../common/KopSurat';
 import { formatRupiah, formatAngka, formatTanggalIndo } from '../../utils/formatters';
-import { SAMPLE_RKJP_JAYAPURA, RkjpItem } from '../../data/pbdInitialData';
+import { RkjpItem } from '../../data/pbdInitialData';
 import {
   FileText,
   Printer,
@@ -61,16 +61,16 @@ export const JayapuraHimbauanView: React.FC = () => {
       no: 2,
       nama: 'Lembar Kerja Rencana Kerja Jangka Pendek (RKJP)',
       deskripsi: 'Matriks program kerja 1 tahun PBD memuat target kinerja, jadwal pelaksanaan, & penanggung jawab',
-      status: 'Lengkap',
-      isReady: true
+      status: raporPendidikanItems.length > 0 ? 'Lengkap' : 'Perlu Diisi',
+      isReady: raporPendidikanItems.length > 0
     },
     {
       id: 'kertas_arkas',
       no: 3,
       nama: 'Lembar Kerja ARKAS (Rapor Pendidikan)',
       deskripsi: 'Rincian pemetaan belanja mutu ke 8 Standar SNP, kode rekening belanja, dan harga satuan',
-      status: 'Lengkap',
-      isReady: true
+      status: raporPendidikanItems.length > 0 ? 'Lengkap' : 'Perlu Diisi',
+      isReady: raporPendidikanItems.length > 0
     },
     {
       id: 'rkas_printout',
@@ -97,6 +97,21 @@ export const JayapuraHimbauanView: React.FC = () => {
       isReady: Boolean(schoolProfile.nomorWhatsAppKepsek && schoolProfile.nomorWhatsAppBendahara)
     }
   ];
+
+  // Derive RKJP dynamically from uploaded Rapor Pendidikan items
+  const rkjpItems: RkjpItem[] = raporPendidikanItems
+    .filter((i) => i.isSelected)
+    .map((item, idx) => ({
+      no: idx + 1,
+      program: item.kegiatanArkas.namaKegiatan || item.namaIndikator,
+      indikatorRapor: `${item.kodeIndikator} ${item.namaIndikator} (Skor ${item.skor} - ${item.capaian})`,
+      akarMasalah: item.akarMasalah,
+      kegiatanBenahi: item.inspirasiBenahi,
+      targetKinerja: `${item.kegiatanArkas.volume} ${item.kegiatanArkas.satuan} · ${item.kegiatanArkas.uraian}`,
+      jadwal: `TW 1 - TW 4 (${tahunPerencanaan})`,
+      penanggungJawab: schoolProfile.kepalaSekolah?.nama || 'Tim Pengembang Sekolah',
+      estimasiAnggaran: item.kegiatanArkas.total
+    }));
 
   const handlePrint = () => {
     window.print();
@@ -267,25 +282,33 @@ export const JayapuraHimbauanView: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-black">
-                  {SAMPLE_RKJP_JAYAPURA.map((item) => (
-                    <tr key={item.no}>
-                      <td className="p-2 text-center border-r border-black font-mono font-bold">{item.no}</td>
-                      <td className="p-2 border-r border-black">
-                        <strong className="text-slate-900">{item.program}</strong>
-                        <div className="text-[10px] text-slate-600 mt-0.5">{item.indikatorRapor}</div>
-                      </td>
-                      <td className="p-2 border-r border-black">
-                        <div><strong>Akar:</strong> {item.akarMasalah}</div>
-                        <div className="mt-1"><strong>Benahi:</strong> {item.kegiatanBenahi}</div>
-                      </td>
-                      <td className="p-2 border-r border-black">{item.targetKinerja}</td>
-                      <td className="p-2 border-r border-black text-center">{item.jadwal}</td>
-                      <td className="p-2 border-r border-black">{item.penanggungJawab}</td>
-                      <td className="p-2 text-right font-mono font-bold">
-                        {formatRupiah(item.estimasiAnggaran)}
+                  {rkjpItems.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="p-6 text-center text-slate-500 italic">
+                        Belum ada data Rapor Pendidikan yang diunggah dan dipilih. Unggah file Rapor Pendidikan terlebih dahulu untuk membentuk matriks RKJP otomatis.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    rkjpItems.map((item) => (
+                      <tr key={item.no}>
+                        <td className="p-2 text-center border-r border-black font-mono font-bold">{item.no}</td>
+                        <td className="p-2 border-r border-black">
+                          <strong className="text-slate-900">{item.program}</strong>
+                          <div className="text-[10px] text-slate-600 mt-0.5">{item.indikatorRapor}</div>
+                        </td>
+                        <td className="p-2 border-r border-black">
+                          <div><strong>Akar:</strong> {item.akarMasalah}</div>
+                          <div className="mt-1"><strong>Benahi:</strong> {item.kegiatanBenahi}</div>
+                        </td>
+                        <td className="p-2 border-r border-black">{item.targetKinerja}</td>
+                        <td className="p-2 border-r border-black text-center">{item.jadwal}</td>
+                        <td className="p-2 border-r border-black">{item.penanggungJawab}</td>
+                        <td className="p-2 text-right font-mono font-bold">
+                          {formatRupiah(item.estimasiAnggaran)}
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
                 <tfoot className="bg-slate-100 font-bold border-t-2 border-black">
                   <tr>
@@ -293,7 +316,7 @@ export const JayapuraHimbauanView: React.FC = () => {
                       TOTAL ESTIMASI ANGGARAN PROGRAM MUTU RKJP:
                     </td>
                     <td className="p-2.5 text-right font-mono font-black text-xs">
-                      {formatRupiah(SAMPLE_RKJP_JAYAPURA.reduce((a, b) => a + b.estimasiAnggaran, 0))}
+                      {formatRupiah(rkjpItems.reduce((a, b) => a + b.estimasiAnggaran, 0))}
                     </td>
                   </tr>
                 </tfoot>

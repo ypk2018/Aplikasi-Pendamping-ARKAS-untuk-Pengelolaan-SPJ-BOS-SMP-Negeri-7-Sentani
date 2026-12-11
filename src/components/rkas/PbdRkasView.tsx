@@ -8,8 +8,6 @@ import { useApp } from '../../context/AppContext';
 import { RaporPendidikanItem, RapbsSebelumnyaItem, RKASItem } from '../../types';
 import { formatRupiah, formatAngka, exportToExcel } from '../../utils/formatters';
 import {
-  SAMPLE_RAPOR_PENDIDIKAN_PRIORITAS,
-  SAMPLE_RAPBS_SEBELUMNYA,
   downloadTemplateRaporPendidikan,
   downloadTemplateRapbsSebelumnya,
   parseUniversalRaporFileWithMeta,
@@ -55,7 +53,7 @@ export const PbdRkasView: React.FC = () => {
     rapbsSebelumnyaItems,
     setRapbsSebelumnyaItems,
     applyPbdToRkas,
-    loadSamplePbdData,
+    clearPbdData,
     setCurrentTab
   } = useApp();
 
@@ -416,14 +414,20 @@ export const PbdRkasView: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <button
-              onClick={loadSamplePbdData}
-              className="px-3.5 py-2 text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded-xl transition-all flex items-center gap-1.5"
-              title="Muat data contoh SMP Negeri 7 Sentani"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              Muat Ulang Contoh
-            </button>
+            {(raporPendidikanItems.length > 0 || rapbsSebelumnyaItems.length > 0) && (
+              <button
+                onClick={() => {
+                  clearPbdData();
+                  setRaporUploadMeta(null);
+                  setRapbsUploadMeta(null);
+                }}
+                className="px-3.5 py-2 text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/30 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer"
+                title="Hapus seluruh data Rapor Pendidikan & RAPBS yang dimuat"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Kosongkan PBD
+              </button>
+            )}
             <button
               onClick={() => window.print()}
               className="px-3.5 py-2 text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded-xl transition-all flex items-center gap-1.5"
@@ -812,6 +816,18 @@ export const PbdRkasView: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
+                  {rapbsStats.selectedCount === 0 && raporStats.selectedCount === 0 && (
+                    <tr>
+                      <td colSpan={9} className="px-4 py-12 text-center text-slate-500">
+                        <div className="font-semibold text-slate-700 text-sm">
+                          Belum ada data program &amp; biaya PBD yang dimuat
+                        </div>
+                        <p className="text-xs text-slate-400 mt-1 max-w-lg mx-auto">
+                          Silakan unggah file <strong>Rapor Pendidikan</strong> dan/atau <strong>RAPBS Sebelumnya</strong> di atas (Excel/Word/PDF) lalu centang item yang akan diselaraskan ke RKAS.
+                        </p>
+                      </td>
+                    </tr>
+                  )}
                   {/* RAPBS Items */}
                   {rapbsSebelumnyaItems
                     .filter((i) => i.isSelected)
@@ -1179,7 +1195,21 @@ export const PbdRkasView: React.FC = () => {
 
           {/* Cards of Rapor Prioritas */}
           <div className="grid grid-cols-1 gap-4">
-            {filteredRapor.map((item) => {
+            {filteredRapor.length === 0 ? (
+              <div className="bg-white p-10 rounded-xl border border-dashed border-slate-300 text-center space-y-2">
+                <Award className="w-8 h-8 text-purple-300 mx-auto" />
+                <div className="font-bold text-slate-700 text-sm">
+                  {raporPendidikanItems.length === 0
+                    ? 'Belum ada data Rapor Pendidikan yang diunggah'
+                    : 'Tidak ada indikator yang sesuai filter'}
+                </div>
+                <p className="text-xs text-slate-500 max-w-md mx-auto">
+                  {raporPendidikanItems.length === 0
+                    ? 'Unggah file Excel/Word/PDF Rapor Pendidikan Anda atau tempel teks rinciannya untuk mulai memilih Laporan Rapor, Rekomendasi Keseluruhan, dan Rekomendasi Prioritas.'
+                    : 'Ubah filter kategori dokumen atau capaian untuk melihat indikator lainnya.'}
+                </p>
+              </div>
+            ) : filteredRapor.map((item) => {
               const arkas = item.kegiatanArkas;
 
               const badgeColor =
@@ -1387,6 +1417,19 @@ export const PbdRkasView: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
+                  {rapbsSebelumnyaItems.length === 0 && (
+                    <tr>
+                      <td colSpan={8} className="px-4 py-12 text-center text-slate-500">
+                        <FileSpreadsheet className="w-8 h-8 text-blue-300 mx-auto mb-2" />
+                        <div className="font-bold text-slate-700 text-sm">
+                          Belum ada data RAPBS yang diunggah
+                        </div>
+                        <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto">
+                          Unggah file RAPBS / RAPDB sekolah Anda (Excel/Word/PDF) atau tempel teks untuk menampilkan rincian program operasional rutin dan biayanya.
+                        </p>
+                      </td>
+                    </tr>
+                  )}
                   {rapbsSebelumnyaItems.map((item) => {
                     const factor = 1 + (item.penyesuaianPersen || 0) / 100;
                     const adjustedHarga = Math.round(item.hargaSatuan * factor);
