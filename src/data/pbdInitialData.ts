@@ -983,7 +983,8 @@ export async function parseRaporExcelFile(file: File): Promise<RaporPendidikanIt
 export function sortAndHarmonizeRkas(
   selectedRapor: RaporPendidikanItem[],
   selectedRapbs: RapbsSebelumnyaItem[],
-  modeRkas: ModeRKAS = 'Murni'
+  modeRkas: ModeRKAS = 'Murni',
+  targetPagu?: number
 ): RKASItem[] {
   const items: RKASItem[] = [];
 
@@ -1046,7 +1047,45 @@ export function sortAndHarmonizeRkas(
     });
   });
 
-  // 3. Sort strictly by Standar SNP (01 to 08), then Kegiatan code, then Rekening
+  // 3. Proportional Scaling to Match Pagu Anggaran 1 Tahun exactly
+  if (targetPagu && targetPagu > 0 && items.length > 0) {
+    const rawSum = items.reduce((sum, i) => sum + i.total, 0);
+    if (rawSum > 0) {
+      const scaleFactor = targetPagu / rawSum;
+      let allocatedSum = 0;
+
+      items.forEach((item, i) => {
+        if (i === items.length - 1) {
+          item.total = Math.max(0, targetPagu - allocatedSum);
+        } else {
+          item.total = Math.round(item.total * scaleFactor);
+          allocatedSum += item.total;
+        }
+        item.hargaSatuan = Math.round(item.total / Math.max(1, item.volume));
+        const monthSum = item.distribusiBulan.reduce((s, v) => s + v, 0);
+        if (monthSum > 0) {
+          const mFactor = item.total / monthSum;
+          let mAlloc = 0;
+          item.distribusiBulan = item.distribusiBulan.map((val, mi) => {
+            if (mi === 11) {
+              return Math.max(0, item.total - mAlloc);
+            }
+            const mv = Math.round(val * mFactor);
+            mAlloc += mv;
+            return mv;
+          });
+        } else {
+          const perBulan = Math.round(item.total / 12);
+          item.distribusiBulan = [
+            perBulan, perBulan, perBulan, perBulan, perBulan, perBulan,
+            perBulan, perBulan, perBulan, perBulan, perBulan, item.total - perBulan * 11
+          ];
+        }
+      });
+    }
+  }
+
+  // 4. Sort strictly by Standar SNP (01 to 08), then Kegiatan code, then Rekening
   items.sort((a, b) => {
     if (a.kodeStandar !== b.kodeStandar) {
       return a.kodeStandar.localeCompare(b.kodeStandar);

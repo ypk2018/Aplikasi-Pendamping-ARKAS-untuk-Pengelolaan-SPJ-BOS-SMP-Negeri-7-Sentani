@@ -355,7 +355,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     selectedRapbs: RapbsSebelumnyaItem[],
     replaceAll: boolean = true
   ) => {
-    const harmonized = sortAndHarmonizeRkas(selectedRapor, selectedRapbs, modeRkas);
+    const targetPagu = schoolProfile.paguAnggaran?.totalPaguDefinitif || schoolProfile.paguAnggaran?.paguBosReguler || 208800000;
+    const harmonized = sortAndHarmonizeRkas(selectedRapor, selectedRapbs, modeRkas, targetPagu);
 
     if (replaceAll) {
       setRkasItems(harmonized);
