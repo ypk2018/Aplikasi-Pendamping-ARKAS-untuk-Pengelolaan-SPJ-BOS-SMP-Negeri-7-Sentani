@@ -124,7 +124,10 @@ export const Dashboard: React.FC = () => {
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            {schoolProfile.namaSekolah} · NPSN {schoolProfile.npsn} · Terhubung Database ARKAS
+            {schoolProfile.namaSekolah} · NPSN {schoolProfile.npsn} ·{' '}
+            {rkasItems.length === 0 && bkuTransactions.length === 0
+              ? 'Belum ada data aktif (Unggah dokumen atau input baru)'
+              : `${rkasItems.length} Program RKAS · ${bkuTransactions.length} Transaksi BKU`}
           </p>
         </div>
 
@@ -186,6 +189,42 @@ export const Dashboard: React.FC = () => {
             >
               Periksa BKU
             </button>
+          </div>
+        )}
+        {/* Empty State Onboarding Banner when no RKAS or BKU data exists */}
+        {rkasItems.length === 0 && bkuTransactions.length === 0 && (
+          <div className="p-4 bg-blue-50/80 border border-blue-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-blue-950">
+            <div className="flex items-start sm:items-center gap-3">
+              <div className="p-2 rounded-lg bg-blue-100 text-blue-700 shrink-0">
+                <Layers className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="font-bold text-slate-900">Dashboard Bersih — Belum Ada Data Anggaran atau Transaksi</div>
+                <p className="text-slate-600 mt-0.5">
+                  Silakan unggah dokumen <strong>RAPBS &amp; Rapor Pendidikan</strong>, buat anggaran <strong>RKAS</strong>, atau catat transaksi <strong>BKU</strong> agar data langsung tampil di dashboard.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                onClick={() => setCurrentTab('rkas_pbd')}
+                className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-colors cursor-pointer"
+              >
+                Upload RAPBS &amp; Rapor
+              </button>
+              <button
+                onClick={() => setCurrentTab('rkas')}
+                className="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold rounded-lg transition-colors cursor-pointer"
+              >
+                Kelola RKAS
+              </button>
+              <button
+                onClick={() => setCurrentTab('bku_umum')}
+                className="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold rounded-lg transition-colors cursor-pointer"
+              >
+                Catat BKU
+              </button>
+            </div>
           </div>
         )}
       </div>
@@ -458,14 +497,24 @@ export const Dashboard: React.FC = () => {
           </div>
 
           <div className="pt-4 border-t border-slate-100 mt-4 flex items-center justify-between text-xs">
-            <span className="text-emerald-700 flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Proporsi honorer patuh aturan
-            </span>
+            {proporsiBelanja.pegawai + proporsiBelanja.barangJasa + proporsiBelanja.modal === 0 ? (
+              <span className="text-slate-500 flex items-center gap-1">
+                Belum ada alokasi RKAS
+              </span>
+            ) : proporsiBelanja.pctPegawai <= 50 ? (
+              <span className="text-emerald-700 flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Proporsi honorer patuh aturan
+              </span>
+            ) : (
+              <span className="text-rose-700 flex items-center gap-1">
+                <AlertTriangle className="w-3.5 h-3.5" /> Honor melebihi 50% pagu
+              </span>
+            )}
             <button
               onClick={() => setCurrentTab('rkas')}
               className="text-blue-600 hover:text-blue-700 font-semibold inline-flex items-center gap-1"
             >
-              Ubah RKAS <ArrowUpRight className="w-3 h-3" />
+              {rkasItems.length === 0 ? 'Isi RKAS' : 'Ubah RKAS'} <ArrowUpRight className="w-3 h-3" />
             </button>
           </div>
         </div>
@@ -499,48 +548,59 @@ export const Dashboard: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {recentTransactions.map((trx) => (
-                  <tr key={trx.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <div className="font-semibold text-slate-800 font-mono">{trx.noBukti}</div>
-                      <div className="text-[11px] text-slate-400">{trx.tanggal}</div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="font-medium text-slate-800 line-clamp-1">{trx.uraian}</div>
-                      <div className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
-                        <span>{trx.sumberDana}</span>
-                        {trx.isMerged && (
-                          <span className="text-[10px] font-semibold text-indigo-700 bg-indigo-50 px-1.5 rounded">
-                            Gabungan
-                          </span>
-                        )}
-                        {trx.pajakList && trx.pajakList.length > 0 && (
-                          <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 px-1.5 rounded">
-                            Ada Pajak
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <span className="inline-block text-[11px] font-medium text-slate-600">
-                        {trx.bukuType}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap font-mono font-medium">
-                      {trx.debet > 0 ? (
-                        <span className="text-blue-600 flex items-center justify-end gap-1">
-                          +{formatRupiah(trx.debet)}
-                          <ArrowDownLeft className="w-3 h-3 text-blue-500" />
-                        </span>
-                      ) : (
-                        <span className="text-slate-900 flex items-center justify-end gap-1">
-                          -{formatRupiah(trx.kredit)}
-                          <ArrowUpRight className="w-3 h-3 text-rose-500" />
-                        </span>
-                      )}
+                {recentTransactions.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-10 text-center text-slate-500">
+                      <div className="font-medium text-slate-700">Belum ada transaksi BKU tercatat</div>
+                      <p className="text-[11px] text-slate-400 mt-1">
+                        Tambahkan penerimaan atau pengeluaran di menu BKU untuk melihat riwayat transaksi di sini.
+                      </p>
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  recentTransactions.map((trx) => (
+                    <tr key={trx.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <div className="font-semibold text-slate-800 font-mono">{trx.noBukti}</div>
+                        <div className="text-[11px] text-slate-400">{trx.tanggal}</div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="font-medium text-slate-800 line-clamp-1">{trx.uraian}</div>
+                        <div className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
+                          <span>{trx.sumberDana}</span>
+                          {trx.isMerged && (
+                            <span className="text-[10px] font-semibold text-indigo-700 bg-indigo-50 px-1.5 rounded">
+                              Gabungan
+                            </span>
+                          )}
+                          {trx.pajakList && trx.pajakList.length > 0 && (
+                            <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 px-1.5 rounded">
+                              Ada Pajak
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <span className="inline-block text-[11px] font-medium text-slate-600">
+                          {trx.bukuType}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right whitespace-nowrap font-mono font-medium">
+                        {trx.debet > 0 ? (
+                          <span className="text-blue-600 flex items-center justify-end gap-1">
+                            +{formatRupiah(trx.debet)}
+                            <ArrowDownLeft className="w-3 h-3 text-blue-500" />
+                          </span>
+                        ) : (
+                          <span className="text-slate-900 flex items-center justify-end gap-1">
+                            -{formatRupiah(trx.kredit)}
+                            <ArrowUpRight className="w-3 h-3 text-rose-500" />
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

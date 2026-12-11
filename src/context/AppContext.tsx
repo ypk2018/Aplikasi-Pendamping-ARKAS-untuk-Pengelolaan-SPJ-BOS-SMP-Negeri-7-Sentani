@@ -165,7 +165,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   });
 
   const [rkasItems, setRkasItems] = useState<RKASItem[]>(() => {
-    return safeGetStorage<RKASItem[]>(STORAGE_KEYS.RKAS, INITIAL_RKAS_ITEMS);
+    const stored = safeGetStorage<RKASItem[]>(STORAGE_KEYS.RKAS, INITIAL_RKAS_ITEMS);
+    if (stored.length > 0 && stored.every((i) => /^RKAS-(0[1-9]|1[0-2])$/.test(i.id))) {
+      return [];
+    }
+    return stored;
   });
 
   const [modeRkas, setModeRkas] = useState<ModeRKAS>(() => {
@@ -173,11 +177,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   });
 
   const [bkuTransactions, setBkuTransactions] = useState<BKUTransaction[]>(() => {
-    return safeGetStorage<BKUTransaction[]>(STORAGE_KEYS.BKU, INITIAL_BKU_TRANSACTIONS);
+    const stored = safeGetStorage<BKUTransaction[]>(STORAGE_KEYS.BKU, INITIAL_BKU_TRANSACTIONS);
+    if (stored.length > 0 && stored.every((t) => /^BKU-(0[1-9]|1[0-4])$/.test(t.id))) {
+      return [];
+    }
+    return stored;
   });
 
   const [mergedGroups, setMergedGroups] = useState<MergedGroup[]>(() => {
-    return safeGetStorage<MergedGroup[]>(STORAGE_KEYS.MERGED, INITIAL_MERGED_GROUPS);
+    const stored = safeGetStorage<MergedGroup[]>(STORAGE_KEYS.MERGED, INITIAL_MERGED_GROUPS);
+    if (stored.length === 1 && stored[0]?.id === 'GRP-BPU-04') {
+      return [];
+    }
+    return stored;
   });
 
   const [selectedSumberDana, setSelectedSumberDana] = useState<SumberDana | 'all'>('BOS Reguler');
@@ -185,11 +197,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [currentTab, setCurrentTab] = useState<AppTab>('dashboard');
 
   const [cashDenomination, setCashDenomination] = useState<CashDenomination>(() => {
-    return safeGetStorage<CashDenomination>(STORAGE_KEYS.CASH_DENOM, INITIAL_CASH_DENOMINATION);
+    const stored = safeGetStorage<CashDenomination>(STORAGE_KEYS.CASH_DENOM, INITIAL_CASH_DENOMINATION);
+    if (
+      stored.kertas100k === 12 &&
+      stored.kertas50k === 14 &&
+      stored.kertas20k === 5 &&
+      stored.kertas10k === 6
+    ) {
+      return INITIAL_CASH_DENOMINATION;
+    }
+    return stored;
   });
 
   const [bankStatementBalance, setBankStatementBalance] = useState<number>(() => {
-    return safeGetStorage<number>(STORAGE_KEYS.BANK_STMT, 60588800);
+    const stored = safeGetStorage<number>(STORAGE_KEYS.BANK_STMT, 0);
+    return stored === 60588800 ? 0 : stored;
   });
 
   const [bankAdjustments, setBankAdjustments] = useState<BankReconciliationAdjustment[]>(() => {
@@ -197,13 +219,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   });
 
   const [arkasSyncStatus, setArkasSyncStatus] = useState<ArkasSyncStatus>(() => {
-    return safeGetStorage<ArkasSyncStatus>(STORAGE_KEYS.ARKAS_STATUS, {
+    const stored = safeGetStorage<ArkasSyncStatus>(STORAGE_KEYS.ARKAS_STATUS, {
       isConnected: true,
-      lastSync: '2026-10-04 14:22:15 WIB',
+      lastSync: '-',
       dbPath: 'C:\\Users\\Operator\\AppData\\Local\\ARKAS\\data\\arkas.db',
-      totalSyncedRecords: 48,
-      simulasiMode: true
+      totalSyncedRecords: 0,
+      simulasiMode: false
     });
+    if (stored.lastSync === '2026-10-04 14:22:15 WIB' && stored.totalSyncedRecords === 48) {
+      return {
+        ...stored,
+        lastSync: '-',
+        totalSyncedRecords: 0,
+        simulasiMode: false
+      };
+    }
+    return stored;
   });
 
   const [raporPendidikanItems, setRaporPendidikanItems] = useState<RaporPendidikanItem[]>(() => {
@@ -510,15 +541,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const resetToDefault = () => {
     setSchoolProfile(INITIAL_SCHOOL_PROFILE);
-    setRkasItems(INITIAL_RKAS_ITEMS);
-    setBkuTransactions(INITIAL_BKU_TRANSACTIONS);
-    setMergedGroups(INITIAL_MERGED_GROUPS);
+    setRkasItems([]);
+    setBkuTransactions([]);
+    setMergedGroups([]);
     setModeRkas('Murni');
     setCashDenomination(INITIAL_CASH_DENOMINATION);
-    setBankStatementBalance(60588800);
+    setBankStatementBalance(0);
     setBankAdjustments([]);
     setRaporPendidikanItems([]);
     setRapbsSebelumnyaItems([]);
+    setArkasSyncStatus((prev) => ({
+      ...prev,
+      lastSync: '-',
+      totalSyncedRecords: 0,
+      simulasiMode: false
+    }));
     cleanupObsoleteStorage();
   };
 

@@ -426,14 +426,14 @@ export const Pengaturan: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                if (confirm('Kembalikan ke data bawaan demo? Seluruh perubahan lokal akan direset.')) {
+                if (confirm('Kosongkan seluruh data RKAS, BKU, RAPBS, dan Rapor Pendidikan untuk mulai bersih dari nol?')) {
                   resetToDefault();
                   setFormData(schoolProfile);
                 }
               }}
               className="px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg font-semibold flex items-center gap-1.5 cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Reset ke Data Standar Demo
+              <RotateCcw className="w-3.5 h-3.5" /> Kosongkan Semua Data (Mulai Bersih)
             </button>
           </div>
         </div>
