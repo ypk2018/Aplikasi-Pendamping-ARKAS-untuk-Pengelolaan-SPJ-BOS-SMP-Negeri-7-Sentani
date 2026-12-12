@@ -39,7 +39,7 @@ export const Header: React.FC = () => {
           </div>
           <button
             onClick={() => setCurrentTab('dashboard')}
-            className="text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 hover:text-amber-300 transition-colors text-left"
+            className="text-xl font-black font-new-rocker tracking-wider text-white whitespace-nowrap shrink-0 hover:text-amber-300 transition-colors text-left"
           >
             SpenjuSPJ
           </button>
