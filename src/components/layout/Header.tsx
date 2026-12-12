@@ -31,29 +31,29 @@ export const Header: React.FC = () => {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between gap-8 no-print shadow-xs">
+      <header className="sticky top-0 z-40 bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-800 text-white border-b border-emerald-900 px-6 py-3 flex items-center justify-between gap-8 no-print shadow-md">
         {/* Zone 1: Brand wordmark (single text element) */}
         <div className="flex items-center gap-3 shrink-0">
-          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-black text-sm tracking-tighter">
+          <div className="w-8 h-8 rounded-lg bg-amber-400 text-slate-950 flex items-center justify-center font-black text-sm tracking-tighter shadow-sm">
             SPJ
           </div>
           <button
             onClick={() => setCurrentTab('dashboard')}
-            className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 hover:text-blue-600 transition-colors text-left"
+            className="text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 hover:text-amber-300 transition-colors text-left"
           >
             SpenjuSPJ
           </button>
-          <span className="hidden lg:inline text-xs font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
+          <span className="hidden lg:inline text-xs font-semibold px-2 py-0.5 rounded bg-emerald-900/80 text-emerald-200 border border-emerald-600/50 whitespace-nowrap">
             v3.0.5
           </span>
-          <span className="hidden xl:inline text-xs text-slate-400">|</span>
-          <span className="hidden xl:inline text-xs font-medium text-slate-600 truncate max-w-xs">
+          <span className="hidden xl:inline text-xs text-emerald-400/60">|</span>
+          <span className="hidden xl:inline text-xs font-medium text-emerald-100 truncate max-w-xs">
             {schoolProfile.namaSekolah} (NPSN: {schoolProfile.npsn})
           </span>
         </div>
 
         {/* Zone 2: 4-5 concise single-line nav links */}
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
+        <nav className="hidden md:flex items-center gap-3 text-xs font-bold text-slate-900">
           {navItems.map((item) => {
             const isActive =
               currentTab === item.tab ||
@@ -64,13 +64,13 @@ export const Header: React.FC = () => {
               <button
                 key={item.tab}
                 onClick={() => setCurrentTab(item.tab)}
-                className={`whitespace-nowrap shrink-0 transition-colors hover:text-slate-900 ${
+                className={`px-3.5 py-1.5 rounded-xl font-black text-xs uppercase tracking-wide transition-all shadow-lg transform hover:-translate-y-0.5 active:translate-y-0 flex items-center gap-1.5 animate-pulse ${
                   isActive
-                    ? 'text-blue-600 font-semibold border-b-2 border-blue-600 pb-0.5'
-                    : 'text-slate-600'
+                    ? 'bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 text-slate-950 ring-2 ring-yellow-200 shadow-amber-500/60 font-black scale-105'
+                    : 'bg-gradient-to-r from-amber-200 via-yellow-200 to-amber-300 text-amber-950 hover:from-amber-300 hover:to-yellow-300 border border-amber-400 shadow-amber-300/50 font-bold'
                 }`}
               >
-                {item.label}
+                <span>{item.label}</span>
               </button>
             );
           })}

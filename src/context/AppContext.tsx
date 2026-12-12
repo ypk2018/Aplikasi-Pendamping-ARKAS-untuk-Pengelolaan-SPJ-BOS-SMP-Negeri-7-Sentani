@@ -157,7 +157,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         parsed.provinsi = 'Papua';
         parsed.namaSekolah = 'SMP NEGERI 7 SENTANI';
       }
-      return { ...INITIAL_SCHOOL_PROFILE, ...parsed };
+      parsed.npsn = '60300163';
+      return { ...INITIAL_SCHOOL_PROFILE, ...parsed, npsn: '60300163' };
     }
     return INITIAL_SCHOOL_PROFILE;
   });

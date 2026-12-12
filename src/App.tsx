@@ -33,11 +33,11 @@ const AppContent: React.FC = () => {
     <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900 font-sans">
       <Header />
 
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex overflow-hidden h-[calc(100vh-57px)]">
         <Sidebar />
 
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-          <div className="max-w-7xl mx-auto">
+        <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8 bg-slate-50">
+          <div className="min-w-[1100px] xl:min-w-full mx-auto pb-20">
             {currentTab === 'dashboard' && <Dashboard />}
             {currentTab === 'rkas' && <RkasView />}
             {currentTab === 'pagu_anggaran' && <PaguAnggaranView />}

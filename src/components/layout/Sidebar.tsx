@@ -61,14 +61,14 @@ export const Sidebar: React.FC = () => {
           badge: 'Definitif',
           badgeColor: 'emerald'
         },
-        { id: 'rkas', label: 'RKAS BOS', icon: FileSpreadsheet },
         {
           id: 'rkas_pbd',
           label: 'PBD: Rapor & RAPBS',
           icon: Sparkles,
           badge: '6 Berkas',
           badgeColor: 'amber'
-        }
+        },
+        { id: 'rkas', label: 'RKAS BOS', icon: FileSpreadsheet }
       ]
     },
     {
@@ -125,14 +125,14 @@ export const Sidebar: React.FC = () => {
 
   return (
     <aside className="w-64 bg-slate-900 text-slate-300 flex flex-col shrink-0 border-r border-slate-800 no-print select-none h-[calc(100vh-57px)] sticky top-[57px]">
-      {/* Scrollable Navigation Items */}
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+      {/* Non-scrollable Fixed Navigation Items */}
+      <div className="flex-1 overflow-hidden px-3 py-3 space-y-3">
         {sections.map((section) => (
-          <div key={section.title} className="space-y-1">
-            <h4 className="px-3 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+          <div key={section.title} className="space-y-0.5">
+            <h4 className="px-2 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
               {section.title}
             </h4>
-            <div className="space-y-0.5 pt-1">
+            <div className="space-y-0.5">
               {section.items.map((item) => {
                 const Icon = item.icon;
                 const isActive = currentTab === item.id;
@@ -141,25 +141,25 @@ export const Sidebar: React.FC = () => {
                   <button
                     key={item.id}
                     onClick={() => setCurrentTab(item.id)}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all text-left ${
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all text-left ${
                       isActive
                         ? 'bg-blue-600 text-white font-semibold shadow-xs'
                         : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                     }`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
                       <span className="truncate">{item.label}</span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1 shrink-0">
                       {item.isNew && (
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                        <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                           Baru
                         </span>
                       )}
                       {item.badge !== undefined && (
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                        <span className="text-[9px] font-bold px-1 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
                           {item.badge}
                         </span>
                       )}

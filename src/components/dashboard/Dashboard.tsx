@@ -17,7 +17,6 @@ import {
   Layers,
   ArrowUpRight,
   ArrowDownLeft,
-  Calendar,
   CheckCircle2,
   FileText
 } from 'lucide-react';
@@ -48,11 +47,9 @@ export const Dashboard: React.FC = () => {
         : bkuTransactions.filter((t) => t.sumberDana === selectedSumberDana);
 
     filtered.forEach((t) => {
-      // Exclude internal vault transfers from revenue/expense metrics
       if (t.bukuType === 'Pindah Kas') return;
       if (t.bulan >= 1 && t.bulan <= 12) {
         months[t.bulan - 1].penerimaan += t.debet;
-        // Exclude return of tax / non-expense
         months[t.bulan - 1].pengeluaran += t.kredit;
       }
     });
@@ -151,7 +148,7 @@ export const Dashboard: React.FC = () => {
 
       {/* Alert Banners if any */}
       <div className="space-y-2">
-        {/* Unpaid Tax Alert Banner (Changelog v3.0.5 feature) */}
+        {/* Unpaid Tax Alert Banner */}
         {financialSummary.unpaidTaxCount > 0 && (
           <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between text-xs text-amber-900">
             <div className="flex items-center gap-2.5">
@@ -172,7 +169,7 @@ export const Dashboard: React.FC = () => {
           </div>
         )}
 
-        {/* Duplicate Proof Warning (Changelog v3.0.5 fix: honor bulan berikutnya & nota gabungan dikecualikan) */}
+        {/* Duplicate Proof Warning */}
         {financialSummary.duplicateProofWarnings.length > 0 && (
           <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl flex items-center justify-between text-xs text-rose-900">
             <div className="flex items-center gap-2.5">
@@ -191,7 +188,8 @@ export const Dashboard: React.FC = () => {
             </button>
           </div>
         )}
-        {/* Empty State Onboarding Banner when no RKAS or BKU data exists */}
+
+        {/* Empty State Onboarding Banner */}
         {rkasItems.length === 0 && bkuTransactions.length === 0 && (
           <div className="p-4 bg-blue-50/80 border border-blue-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-blue-950">
             <div className="flex items-start sm:items-center gap-3">

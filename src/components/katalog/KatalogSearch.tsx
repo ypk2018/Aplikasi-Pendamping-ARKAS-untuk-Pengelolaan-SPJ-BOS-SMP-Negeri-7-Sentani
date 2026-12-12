@@ -5,10 +5,9 @@
 
 import React, { useState, useMemo } from 'react';
 import { KATALOG_ARKAS } from '../../data/katalogBarang';
-import { KatalogItem } from '../../types';
 import { formatRupiah } from '../../utils/formatters';
 import { useApp } from '../../context/AppContext';
-import { Search, Copy, Check, ArrowRight, Tag, BookmarkPlus, Sparkles } from 'lucide-react';
+import { Search, Copy, Check, ArrowRight, Sparkles } from 'lucide-react';
 
 export const KatalogSearch: React.FC = () => {
   const { setCurrentTab } = useApp();
@@ -16,7 +15,7 @@ export const KatalogSearch: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
-  // Quick preset keywords for 1-click test (e.g. magnet, kertas, chromebook, honor, sapu)
+  // Quick preset keywords for 1-click test
   const quickKeywords = ['magnet', 'kertas a4', 'chromebook', 'honor guru', 'sapu ijuk', 'proyektor', 'snack box'];
 
   const categories = useMemo(() => {
