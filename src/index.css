@@ -10,6 +10,32 @@
     font-family: 'JetBrains Mono', ui-monospace, monospace;
     font-variant-numeric: tabular-nums;
   }
+
+  .font-new-rocker {
+    font-family: 'New Rocker', cursive;
+  }
+}
+
+@keyframes neonGlow {
+  0% { color: #38bdf8; text-shadow: 0 0 8px rgba(56, 189, 248, 0.9), 0 0 20px rgba(56, 189, 248, 0.6); }
+  25% { color: #f43f5e; text-shadow: 0 0 8px rgba(244, 63, 94, 0.9), 0 0 20px rgba(244, 63, 94, 0.6); }
+  50% { color: #facc15; text-shadow: 0 0 8px rgba(250, 204, 21, 0.9), 0 0 20px rgba(250, 204, 21, 0.6); }
+  75% { color: #34d399; text-shadow: 0 0 8px rgba(52, 211, 153, 0.9), 0 0 20px rgba(52, 211, 153, 0.6); }
+  100% { color: #c084fc; text-shadow: 0 0 8px rgba(192, 132, 252, 0.9), 0 0 20px rgba(192, 132, 252, 0.6); }
+}
+
+.animate-neon {
+  animation: neonGlow 4s infinite linear;
+}
+
+@keyframes marquee {
+  0% { transform: translateX(100%); }
+  100% { transform: translateX(-100%); }
+}
+
+.animate-marquee {
+  display: inline-block;
+  animation: marquee 14s linear infinite;
 }
 
 @media print {

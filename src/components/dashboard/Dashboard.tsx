@@ -110,17 +110,17 @@ export const Dashboard: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Banner & Fund Source Filter */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-amber-100 via-yellow-100 to-amber-200 p-5 rounded-xl border border-amber-300 shadow-lg">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-xl font-black text-amber-950 tracking-tight drop-shadow-xs">
               Dashboard Pengelolaan SPJ BOS
             </h1>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-blue-100 text-blue-800">
+            <span className="text-xs font-black px-2.5 py-0.5 rounded bg-amber-500 text-slate-950 shadow-sm border border-amber-600">
               TA {schoolProfile.tahunAnggaran}
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs font-bold text-amber-950/80 mt-1">
             {schoolProfile.namaSekolah} · NPSN {schoolProfile.npsn} ·{' '}
             {rkasItems.length === 0 && bkuTransactions.length === 0
               ? 'Belum ada data aktif (Unggah dokumen atau input baru)'
@@ -129,15 +129,15 @@ export const Dashboard: React.FC = () => {
         </div>
 
         {/* Fund Source Selector */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-lg self-start md:self-auto overflow-x-auto max-w-full">
+        <div className="flex items-center gap-1.5 p-1.5 bg-amber-200/80 rounded-xl self-start md:self-auto overflow-x-auto max-w-full border border-amber-300 shadow-inner">
           {sumberDanaOptions.map((sumber) => (
             <button
               key={sumber}
               onClick={() => setSelectedSumberDana(sumber)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap transition-all ${
+              className={`px-3.5 py-1.5 text-xs font-black uppercase tracking-wide rounded-lg whitespace-nowrap transition-all shadow-sm ${
                 selectedSumberDana === sumber
-                  ? 'bg-white text-slate-900 font-semibold shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 text-slate-950 ring-2 ring-yellow-300 shadow-amber-500/50 font-black'
+                  : 'bg-white/80 text-amber-950 hover:bg-white border border-amber-300 font-bold'
               }`}
             >
               {sumber === 'all' ? 'Semua Sumber' : sumber}

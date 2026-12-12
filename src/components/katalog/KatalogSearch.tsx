@@ -53,17 +53,17 @@ export const KatalogSearch: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-rose-100 via-orange-100 to-amber-100 p-5 rounded-xl border border-rose-300 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-xl font-black text-rose-950 tracking-tight drop-shadow-xs">
               Cari Barang &amp; Kode Rekening ARKAS
             </h1>
-            <span className="text-xs font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+            <span className="text-xs font-black px-2.5 py-0.5 rounded bg-rose-600 text-white shadow-sm border border-rose-700">
               Katalog Resmi BOS
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs font-bold text-rose-950/80 mt-1">
             Katalog Standar Harga Satuan Barang &amp; Jasa ARKAS Kemendikbudristek — Temukan kode rekening belanja seketika
           </p>
         </div>

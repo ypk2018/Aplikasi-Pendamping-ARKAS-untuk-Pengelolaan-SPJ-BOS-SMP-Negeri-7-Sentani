@@ -163,33 +163,33 @@ export const RkasView: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Banner & Mode Selector */}
-      <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
+      <div className="bg-gradient-to-r from-blue-100 via-indigo-100 to-sky-200 p-5 rounded-xl border border-blue-300 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-xl font-black text-blue-950 tracking-tight drop-shadow-xs">
               Rencana Kegiatan dan Anggaran Sekolah (RKAS)
             </h1>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-blue-100 text-blue-800">
+            <span className="text-xs font-black px-2.5 py-0.5 rounded bg-blue-600 text-white shadow-sm border border-blue-700">
               Tahun Anggaran {schoolProfile.tahunAnggaran}
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs font-bold text-blue-950/80 mt-1">
             Format resmi kertas kerja penganggaran BOSP ARKAS Kemendikbudristek
           </p>
         </div>
 
         {/* Mode RKAS Selector (Murni / Pergeseran / Perubahan) */}
         <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-slate-500">Mode RKAS:</span>
-          <div className="p-1 bg-slate-100 rounded-lg flex items-center gap-1">
+          <span className="text-xs font-bold text-blue-950">Mode RKAS:</span>
+          <div className="p-1.5 bg-blue-200/80 rounded-xl flex items-center gap-1 border border-blue-300 shadow-inner">
             {(['Murni', 'Pergeseran', 'Perubahan'] as ModeRKAS[]).map((mode) => (
               <button
                 key={mode}
                 onClick={() => setModeRkas(mode)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all ${
+                className={`px-3.5 py-1.5 text-xs font-black uppercase tracking-wide rounded-lg transition-all shadow-sm ${
                   modeRkas === mode
-                    ? 'bg-blue-600 text-white font-semibold shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 text-white ring-2 ring-blue-300 shadow-blue-500/50 font-black'
+                    : 'bg-white/80 text-blue-950 hover:bg-white border border-blue-300 font-bold'
                 }`}
               >
                 RKAS {mode}

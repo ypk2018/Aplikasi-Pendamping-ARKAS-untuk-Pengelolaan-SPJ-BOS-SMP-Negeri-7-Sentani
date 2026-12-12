@@ -132,17 +132,17 @@ export const BkuGeneral: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Top Banner & Title */}
-      <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
+      <div className="bg-gradient-to-r from-emerald-100 via-teal-100 to-green-200 p-5 rounded-xl border border-emerald-300 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-xl font-black text-emerald-950 tracking-tight drop-shadow-xs">
               Buku Kas Umum (BKU)
             </h1>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-blue-100 text-blue-800">
+            <span className="text-xs font-black px-2.5 py-0.5 rounded bg-emerald-600 text-white shadow-sm border border-emerald-700">
               Tahun Anggaran {schoolProfile.tahunAnggaran}
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs font-bold text-emerald-950/80 mt-1">
             Pencatatan saldo berjalan kas umum terintegrasi database ARKAS (Tunai, Bank, Pajak)
           </p>
         </div>

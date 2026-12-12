@@ -149,17 +149,17 @@ export const BARekonsiliasi: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header Controls */}
-      <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
+      <div className="bg-gradient-to-r from-purple-100 via-violet-100 to-fuchsia-200 p-5 rounded-xl border border-purple-300 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-xl font-black text-purple-950 tracking-tight drop-shadow-xs">
               Berita Acara Rekonsiliasi BOSP
             </h1>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-blue-100 text-blue-800">
+            <span className="text-xs font-black px-2.5 py-0.5 rounded bg-purple-600 text-white shadow-sm border border-purple-700">
               Formulir Rekon Dinas
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs font-bold text-purple-950/80 mt-1">
             Rekonsiliasi saldo kas buku dan saldo riil bank per sumber dana dan triwulan/semester
           </p>
         </div>

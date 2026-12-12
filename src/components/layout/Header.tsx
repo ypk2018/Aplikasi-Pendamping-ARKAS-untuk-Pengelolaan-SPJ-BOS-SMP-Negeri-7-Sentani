@@ -47,9 +47,11 @@ export const Header: React.FC = () => {
             v3.0.5
           </span>
           <span className="hidden xl:inline text-xs text-emerald-400/60">|</span>
-          <span className="hidden xl:inline text-xs font-medium text-emerald-100 truncate max-w-xs">
-            {schoolProfile.namaSekolah} (NPSN: {schoolProfile.npsn})
-          </span>
+          <div className="hidden xl:flex items-center overflow-hidden max-w-[380px] whitespace-nowrap">
+            <span className="inline-block text-base font-black font-new-rocker tracking-wider animate-neon py-0.5 leading-none">
+              {schoolProfile.namaSekolah} (NPSN: {schoolProfile.npsn})
+            </span>
+          </div>
         </div>
 
         {/* Zone 2: 4-5 concise single-line nav links */}
