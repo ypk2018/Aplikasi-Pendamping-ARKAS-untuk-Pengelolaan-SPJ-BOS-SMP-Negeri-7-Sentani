@@ -119,7 +119,7 @@ export function sortAndHarmonizeRkas(
     const adjustedDist = item.distribusiBulan.map((val) => Math.round(val * factor));
 
     items.push({
-      id: `RKAS-RAPBS-${Date.now()}-${idx + 1}`,
+      id: `RKAS-RAPBS-${Date.now()}-${Math.random().toString(36).substring(2, 9)}-${idx + 1}`,
       kodeStandar: item.kodeStandar.padStart(2, '0'),
       namaStandar: item.namaStandar,
       kodeKegiatan: item.kodeKegiatan,
@@ -151,7 +151,7 @@ export function sortAndHarmonizeRkas(
     }
 
     items.push({
-      id: `RKAS-PBD-${Date.now()}-${idx + 1}`,
+      id: `RKAS-PBD-${Date.now()}-${Math.random().toString(36).substring(2, 9)}-${idx + 1}`,
       kodeStandar: arkas.kodeStandar.padStart(2, '0'),
       namaStandar: arkas.namaStandar,
       kodeKegiatan: arkas.kodeKegiatan,

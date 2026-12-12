@@ -669,7 +669,7 @@ export async function parseRealRaporExcel(file: File): Promise<RaporParseResult>
       const distBulan = [0, 0, half, 0, 0, total - half, 0, 0, 0, 0, 0, 0];
 
       allItems.push({
-        id: `RAPOR-REAL-${Date.now()}-${sheetName.replace(/\W+/g, '').slice(0, 6)}-${rowIdx}`,
+        id: `RAPOR-REAL-${Date.now()}-${Math.random().toString(36).substring(2, 9)}-${sheetName.replace(/\W+/g, '').slice(0, 6)}-${rowIdx}`,
         jenisDokumen,
         kodeIndikator,
         namaIndikator,
@@ -935,7 +935,7 @@ export async function parseRealRapbsExcel(file: File): Promise<RapbsParseResult>
       }
 
       allItems.push({
-        id: `RAPBS-REAL-${Date.now()}-${sheetName.replace(/\W+/g, '').slice(0, 6)}-${idx}`,
+        id: `RAPBS-REAL-${Date.now()}-${Math.random().toString(36).substring(2, 9)}-${sheetName.replace(/\W+/g, '').slice(0, 6)}-${idx}`,
         tahun,
         posBelanja,
         kodeStandar,

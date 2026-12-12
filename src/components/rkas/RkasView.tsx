@@ -379,76 +379,76 @@ export const RkasView: React.FC = () => {
         {/* View 1: Format 8 Standar SNP */}
         {formatTampilan === 'snp' && (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider border-b border-slate-200 font-bold">
+            <table className="w-full text-left text-xs border-collapse border border-slate-300 print:border-black">
+              <thead className="bg-slate-100 text-slate-700 uppercase text-[10px] tracking-wider border-b border-slate-300 print:border-black font-bold">
                 <tr>
-                  <th className="px-4 py-3">Kode</th>
-                  <th className="px-4 py-3">Uraian Kegiatan &amp; Belanja</th>
-                  <th className="px-4 py-3">Kode Rekening</th>
-                  <th className="px-4 py-3 text-center">Vol</th>
-                  <th className="px-4 py-3">Satuan</th>
-                  <th className="px-4 py-3 text-right">Harga Satuan</th>
-                  <th className="px-4 py-3 text-right">Total Anggaran</th>
-                  <th className="px-4 py-3 text-center no-print">Aksi</th>
+                  <th className="px-3 py-2.5 border border-slate-300 print:border-black">Kode</th>
+                  <th className="px-3 py-2.5 border border-slate-300 print:border-black">Uraian Kegiatan &amp; Belanja</th>
+                  <th className="px-3 py-2.5 border border-slate-300 print:border-black">Kode Rekening</th>
+                  <th className="px-3 py-2.5 text-center border border-slate-300 print:border-black">Vol</th>
+                  <th className="px-3 py-2.5 border border-slate-300 print:border-black">Satuan</th>
+                  <th className="px-3 py-2.5 text-right border border-slate-300 print:border-black">Harga Satuan</th>
+                  <th className="px-3 py-2.5 text-right border border-slate-300 print:border-black">Total Anggaran</th>
+                  <th className="px-3 py-2.5 text-center no-print border border-slate-300">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-300 print:divide-black">
                 {groupedBySNP.map(([kodeSNP, group]) => (
                   <React.Fragment key={kodeSNP}>
                     {/* Standar Header Row */}
-                    <tr className="bg-slate-50/80 font-bold text-slate-900 border-t border-b border-slate-200">
-                      <td className="px-4 py-2 font-mono text-blue-700">{kodeSNP}</td>
-                      <td colSpan={5} className="px-4 py-2 uppercase">
+                    <tr className="bg-slate-100 font-bold text-slate-900 border-t border-b border-slate-300 print:border-black">
+                      <td className="px-3 py-2 font-mono text-blue-800 border border-slate-300 print:border-black">{kodeSNP}</td>
+                      <td colSpan={5} className="px-3 py-2 uppercase border border-slate-300 print:border-black">
                         {group.nama}
                       </td>
-                      <td className="px-4 py-2 text-right font-mono text-blue-700">
+                      <td className="px-3 py-2 text-right font-mono text-blue-800 border border-slate-300 print:border-black">
                         {formatRupiah(group.subtotal)}
                       </td>
-                      <td className="no-print"></td>
+                      <td className="no-print border border-slate-300"></td>
                     </tr>
 
                     {/* Standar Item Rows */}
                     {group.items.map((item) => (
-                      <tr key={item.id} className="hover:bg-slate-50/60 transition-colors">
-                        <td className="px-4 py-2.5 font-mono text-slate-500 pl-6">
+                      <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                        <td className="px-3 py-2 font-mono text-slate-600 pl-5 border border-slate-300 print:border-black">
                           {item.kodeKegiatan}
                         </td>
-                        <td className="px-4 py-2.5">
-                          <div className="font-semibold text-slate-800">{item.namaKegiatan}</div>
-                          <div className="text-[11px] text-slate-600 mt-0.5">{item.uraian}</div>
-                          <div className="text-[10px] text-slate-400 mt-0.5 flex items-center gap-2">
+                        <td className="px-3 py-2 border border-slate-300 print:border-black">
+                          <div className="font-semibold text-slate-900">{item.namaKegiatan}</div>
+                          <div className="text-[11px] text-slate-700 mt-0.5">{item.uraian}</div>
+                          <div className="text-[10px] text-slate-500 mt-0.5 flex items-center gap-2">
                             <span>{item.sumberDana}</span>
                             <span>·</span>
                             <span>{item.kategoriBelanja}</span>
                           </div>
                         </td>
-                        <td className="px-4 py-2.5 font-mono text-slate-600">
+                        <td className="px-3 py-2 font-mono text-slate-700 border border-slate-300 print:border-black">
                           <div>{item.kodeRekening}</div>
-                          <div className="text-[10px] text-slate-400 truncate max-w-xs">{item.namaRekening}</div>
+                          <div className="text-[10px] text-slate-500 truncate max-w-xs">{item.namaRekening}</div>
                         </td>
-                        <td className="px-4 py-2.5 text-center font-mono font-medium">{item.volume}</td>
-                        <td className="px-4 py-2.5 text-slate-600">{item.satuan}</td>
-                        <td className="px-4 py-2.5 text-right font-mono text-slate-700">
+                        <td className="px-3 py-2 text-center font-mono font-medium border border-slate-300 print:border-black">{item.volume}</td>
+                        <td className="px-3 py-2 text-slate-700 border border-slate-300 print:border-black">{item.satuan}</td>
+                        <td className="px-3 py-2 text-right font-mono text-slate-800 border border-slate-300 print:border-black">
                           {formatRupiah(item.hargaSatuan)}
                         </td>
-                        <td className="px-4 py-2.5 text-right font-mono font-bold text-slate-900">
+                        <td className="px-3 py-2 text-right font-mono font-bold text-slate-900 border border-slate-300 print:border-black">
                           {formatRupiah(item.total)}
                         </td>
-                        <td className="px-4 py-2.5 text-center no-print whitespace-nowrap">
+                        <td className="px-3 py-2 text-center no-print whitespace-nowrap border border-slate-300">
                           <div className="flex items-center justify-center gap-1.5">
                             <button
                               onClick={() => {
                                 setEditingItem(item);
                                 setIsModalOpen(true);
                               }}
-                              className="p-1 text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded"
+                              className="p-1 text-slate-600 hover:text-blue-600 hover:bg-slate-100 rounded"
                               title="Ubah Anggaran"
                             >
                               <Edit2 className="w-3.5 h-3.5" />
                             </button>
                             <button
                               onClick={() => deleteRkasItem(item.id)}
-                              className="p-1 text-slate-500 hover:text-rose-600 hover:bg-slate-100 rounded"
+                              className="p-1 text-slate-600 hover:text-rose-600 hover:bg-slate-100 rounded"
                               title="Hapus"
                             >
                               <Trash2 className="w-3.5 h-3.5" />

@@ -117,19 +117,42 @@ export const Pengaturan: React.FC = () => {
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono font-bold"
               />
             </div>
-            <div className="md:col-span-2">
-              <label className="block font-semibold text-slate-700 mb-1">Nama Satuan Pendidikan:</label>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Tahun Anggaran / Ajaran:</label>
               <input
-                type="text"
+                type="number"
                 required
-                value={formData.namaSekolah}
-                onChange={(e) => handleChange('namaSekolah', e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg font-bold"
+                value={formData.tahunAnggaran}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value) || 2026;
+                  setFormData((prev) => ({
+                    ...prev,
+                    tahunAnggaran: val,
+                    paguAnggaran: prev.paguAnggaran ? {
+                      ...prev.paguAnggaran,
+                      tahunAnggaran: val
+                    } : {
+                      tahunAnggaran: val,
+                      jumlahSiswa: 180,
+                      unitCostPerSiswa: 1160000,
+                      paguBosReguler: 208800000,
+                      paguBosKinerja: 0,
+                      paguBosAfirmasi: 0,
+                      silpaTahunLalu: 0,
+                      totalPaguDefinitif: 208800000,
+                      persentaseTahap1: 50,
+                      nominalTahap1: 104400000,
+                      persentaseTahap2: 50,
+                      nominalTahap2: 104400000,
+                      nomorSuratKeputusan: `421.3 / 028 / SK-PAGU / DISDIK / ${val}`,
+                      tanggalPenetapan: `${val}-01-08`,
+                      tempatPenetapan: 'Sentani'
+                    }
+                  }));
+                }}
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono font-bold"
               />
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
               <label className="block font-semibold text-slate-700 mb-1">Jenjang:</label>
               <select
@@ -143,7 +166,20 @@ export const Pengaturan: React.FC = () => {
                 <option value="SMK">SMK</option>
               </select>
             </div>
-            <div className="md:col-span-3">
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="md:col-span-4">
+              <label className="block font-semibold text-slate-700 mb-1">Nama Satuan Pendidikan:</label>
+              <input
+                type="text"
+                required
+                value={formData.namaSekolah}
+                onChange={(e) => handleChange('namaSekolah', e.target.value)}
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg font-bold"
+              />
+            </div>
+            <div className="md:col-span-4">
               <label className="block font-semibold text-slate-700 mb-1">Alamat Lengkap:</label>
               <input
                 type="text"
