@@ -39,10 +39,15 @@ export const RkasView: React.FC = () => {
     addRkasItem,
     updateRkasItem,
     deleteRkasItem,
+    deleteBatchRkasItems,
+    clearRkasFinal,
+    revertFinalToKonsep,
     konsepRkasItems,
     addKonsepItem,
     updateKonsepItem,
     deleteKonsepItem,
+    deleteBatchKonsepItems,
+    deleteUnselectedKonsepItems,
     approveKonsepToFinal,
     approveAllKonsepToFinal,
     clearKonsepRkas,
@@ -57,6 +62,7 @@ export const RkasView: React.FC = () => {
   );
 
   const [selectedKonsepIds, setSelectedKonsepIds] = useState<string[]>([]);
+  const [selectedFinalIds, setSelectedFinalIds] = useState<string[]>([]);
 
   // Keep selectedKonsepIds in sync when konsepRkasItems changes
   useEffect(() => {
@@ -169,10 +175,24 @@ export const RkasView: React.FC = () => {
   };
 
   const toggleSelectAllKonsep = () => {
-    if (selectedKonsepIds.length === filteredKonsepItems.length) {
+    if (selectedKonsepIds.length === filteredKonsepItems.length && filteredKonsepItems.length > 0) {
       setSelectedKonsepIds([]);
     } else {
       setSelectedKonsepIds(filteredKonsepItems.map((i) => i.id));
+    }
+  };
+
+  const toggleSelectFinal = (id: string) => {
+    setSelectedFinalIds((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectAllFinal = () => {
+    if (selectedFinalIds.length === filteredItems.length && filteredItems.length > 0) {
+      setSelectedFinalIds([]);
+    } else {
+      setSelectedFinalIds(filteredItems.map((i) => i.id));
     }
   };
 
@@ -298,26 +318,70 @@ export const RkasView: React.FC = () => {
         </div>
 
         {/* Quick action for Stage */}
-        <div className="flex items-center gap-2 pr-2">
+        <div className="flex flex-wrap items-center gap-2 pr-2">
           {activeStage === 'konsep' ? (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={handleApproveSelected}
-                disabled={konsepRkasItems.length === 0}
-                className="px-3 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-lg transition-colors flex items-center gap-1.5 shadow-xs"
+                disabled={konsepRkasItems.length === 0 || selectedKonsepIds.length === 0}
+                className="px-3 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-lg transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
+                title="Pindahkan item yang dicentang ke RKAS Final"
               >
-                <CheckCircle2 className="w-3.5 h-3.5" /> Pindahkan Dicentang ke RKAS Final
+                <CheckCircle2 className="w-3.5 h-3.5" /> Pindahkan Dicentang ke RKAS Final ({selectedKonsepIds.length})
               </button>
               <button
                 onClick={approveAllKonsepToFinal}
                 disabled={konsepRkasItems.length === 0}
-                className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 rounded-lg transition-colors"
+                className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 rounded-lg transition-colors cursor-pointer"
+                title="Setujui seluruh konsep ke RKAS Final"
               >
                 Setuju Semua
               </button>
+              <button
+                onClick={() => {
+                  if (selectedKonsepIds.length === 0) {
+                    alert('Pilih item konsep yang ingin dihapus.');
+                    return;
+                  }
+                  if (confirm(`Hapus ${selectedKonsepIds.length} item konsep RKAS terpilih?`)) {
+                    deleteBatchKonsepItems(selectedKonsepIds);
+                    setSelectedKonsepIds([]);
+                  }
+                }}
+                disabled={selectedKonsepIds.length === 0}
+                className="px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 disabled:opacity-50 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+                title="Hapus item yang dicentang dari Konsep"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Hapus Dicentang
+              </button>
+              <button
+                onClick={() => {
+                  if (confirm('Hapus item konsep yang TIDAK dicentang (data yang tidak sesuai)?')) {
+                    deleteUnselectedKonsepItems(selectedKonsepIds);
+                  }
+                }}
+                disabled={konsepRkasItems.length === 0}
+                className="px-3 py-1.5 text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 disabled:opacity-50 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+                title="Hapus item yang tidak dipilih / tidak sesuai"
+              >
+                <Filter className="w-3.5 h-3.5" /> Hapus Yang Tidak Sesuai
+              </button>
+              <button
+                onClick={() => {
+                  if (confirm('Yakin ingin MENGOSONGKAN seluruh Konsep RKAS? Seluruh item draft akan dihapus.')) {
+                    clearKonsepRkas();
+                    setSelectedKonsepIds([]);
+                  }
+                }}
+                disabled={konsepRkasItems.length === 0}
+                className="px-3 py-1.5 text-xs font-semibold text-rose-800 bg-rose-100 hover:bg-rose-200 disabled:opacity-50 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+                title="Kosongkan seluruh Konsep RKAS"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Kosongkan Konsep
+              </button>
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={() => setIsPdfModalOpen(true)}
                 disabled={rkasItems.length === 0}
@@ -328,16 +392,64 @@ export const RkasView: React.FC = () => {
               <button
                 onClick={handleExportExcel}
                 disabled={rkasItems.length === 0}
-                className="px-3.5 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 disabled:opacity-50 rounded-lg transition-colors flex items-center gap-1.5"
+                className="px-3.5 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 disabled:opacity-50 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" /> Export Excel
               </button>
               <button
                 onClick={handlePrint}
                 disabled={rkasItems.length === 0}
-                className="px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 rounded-lg transition-colors flex items-center gap-1.5"
+                className="px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" /> Cetak
+              </button>
+              <button
+                onClick={() => {
+                  if (selectedFinalIds.length === 0) {
+                    alert('Pilih minimal satu item RKAS Final untuk dikembalikan ke Konsep RKAS.');
+                    return;
+                  }
+                  if (confirm(`Kembalikan ${selectedFinalIds.length} item dari RKAS Final ke Konsep RKAS untuk verifikasi ulang?`)) {
+                    revertFinalToKonsep(selectedFinalIds);
+                    setSelectedFinalIds([]);
+                    setActiveStage('konsep');
+                  }
+                }}
+                disabled={selectedFinalIds.length === 0}
+                className="px-3 py-1.5 text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 disabled:opacity-50 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+                title="Kembalikan item terpilih ke tahap Konsep RKAS"
+              >
+                <Layers className="w-3.5 h-3.5" /> Kembalikan ke Konsep ({selectedFinalIds.length})
+              </button>
+              <button
+                onClick={() => {
+                  if (selectedFinalIds.length === 0) {
+                    alert('Pilih item RKAS Final yang akan dihapus.');
+                    return;
+                  }
+                  if (confirm(`Hapus ${selectedFinalIds.length} item dari RKAS Final?`)) {
+                    deleteBatchRkasItems(selectedFinalIds);
+                    setSelectedFinalIds([]);
+                  }
+                }}
+                disabled={selectedFinalIds.length === 0}
+                className="px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 disabled:opacity-50 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+                title="Hapus item terpilih dari RKAS Final"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Hapus Dicentang
+              </button>
+              <button
+                onClick={() => {
+                  if (confirm('Yakin ingin MENGOSONGKAN seluruh RKAS Final? Seluruh item final akan dihapus.')) {
+                    clearRkasFinal();
+                    setSelectedFinalIds([]);
+                  }
+                }}
+                disabled={rkasItems.length === 0}
+                className="px-3 py-1.5 text-xs font-semibold text-rose-800 bg-rose-100 hover:bg-rose-200 disabled:opacity-50 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+                title="Kosongkan seluruh RKAS Final"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Kosongkan Final
               </button>
             </div>
           )}
@@ -519,17 +631,19 @@ export const RkasView: React.FC = () => {
             <table className="w-full text-left text-xs border-collapse border border-slate-300 print:border-black">
               <thead className="bg-slate-100 text-slate-700 uppercase text-[10px] tracking-wider border-b border-slate-300 print:border-black font-bold">
                 <tr>
-                  {activeStage === 'konsep' && (
-                    <th className="px-3 py-2.5 text-center w-12 border border-slate-300 no-print">
-                      <input
-                        type="checkbox"
-                        checked={selectedKonsepIds.length === filteredKonsepItems.length && filteredKonsepItems.length > 0}
-                        onChange={toggleSelectAllKonsep}
-                        className="rounded border-slate-300"
-                        title="Pilih Semua Konsep"
-                      />
-                    </th>
-                  )}
+                  <th className="px-3 py-2.5 text-center w-12 border border-slate-300 no-print">
+                    <input
+                      type="checkbox"
+                      checked={
+                        activeStage === 'konsep'
+                          ? selectedKonsepIds.length === filteredKonsepItems.length && filteredKonsepItems.length > 0
+                          : selectedFinalIds.length === filteredItems.length && filteredItems.length > 0
+                      }
+                      onChange={activeStage === 'konsep' ? toggleSelectAllKonsep : toggleSelectAllFinal}
+                      className="rounded border-slate-300 cursor-pointer"
+                      title={activeStage === 'konsep' ? 'Pilih Semua Konsep' : 'Pilih Semua Final'}
+                    />
+                  </th>
                   <th className="px-3 py-2.5 border border-slate-300 print:border-black">Kode</th>
                   <th className="px-3 py-2.5 border border-slate-300 print:border-black">Uraian Kegiatan &amp; Belanja</th>
                   <th className="px-3 py-2.5 border border-slate-300 print:border-black">Kode Rekening</th>
@@ -543,7 +657,7 @@ export const RkasView: React.FC = () => {
               <tbody className="divide-y divide-slate-300 print:divide-black">
                 {activeItems.length === 0 ? (
                   <tr>
-                    <td colSpan={activeStage === 'konsep' ? 9 : 8} className="px-4 py-12 text-center text-slate-500">
+                    <td colSpan={9} className="px-4 py-12 text-center text-slate-500">
                       <div className="font-semibold text-slate-800">
                         {activeStage === 'konsep' ? 'Belum ada Konsep RKAS. Silakan upload RAPBS & Rapor Pendidikan terlebih dahulu.' : 'Belum ada RKAS Final yang disetujui.'}
                       </div>
@@ -557,7 +671,7 @@ export const RkasView: React.FC = () => {
                     <React.Fragment key={kodeSNP}>
                       {/* Standar Header Row */}
                       <tr className="bg-slate-100 font-bold text-slate-900 border-t border-b border-slate-300 print:border-black">
-                        {activeStage === 'konsep' && <td className="border border-slate-300 no-print"></td>}
+                        <td className="border border-slate-300 no-print"></td>
                         <td className="px-3 py-2 font-mono text-blue-800 border border-slate-300 print:border-black">{kodeSNP}</td>
                         <td colSpan={5} className="px-3 py-2 uppercase border border-slate-300 print:border-black">
                           {group.nama}
@@ -570,20 +684,20 @@ export const RkasView: React.FC = () => {
 
                       {/* Standar Item Rows */}
                       {group.items.map((item) => {
-                        const isSelectedKonsep = selectedKonsepIds.includes(item.id);
+                        const isChecked = activeStage === 'konsep'
+                          ? selectedKonsepIds.includes(item.id)
+                          : selectedFinalIds.includes(item.id);
 
                         return (
                           <tr key={item.id} className="hover:bg-slate-50 transition-colors">
-                            {activeStage === 'konsep' && (
-                              <td className="px-3 py-2 text-center border border-slate-300 no-print">
-                                <input
-                                  type="checkbox"
-                                  checked={isSelectedKonsep}
-                                  onChange={() => toggleSelectKonsep(item.id)}
-                                  className="rounded border-slate-300"
-                                />
-                              </td>
-                            )}
+                            <td className="px-3 py-2 text-center border border-slate-300 no-print">
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={() => (activeStage === 'konsep' ? toggleSelectKonsep(item.id) : toggleSelectFinal(item.id))}
+                                className="rounded border-slate-300 cursor-pointer"
+                              />
+                            </td>
                             <td className="px-3 py-2 font-mono text-slate-600 pl-5 border border-slate-300 print:border-black">
                               {item.kodeKegiatan}
                             </td>
@@ -615,20 +729,22 @@ export const RkasView: React.FC = () => {
                                     setEditingItem(item);
                                     setIsModalOpen(true);
                                   }}
-                                  className="p-1 text-slate-600 hover:text-blue-600 hover:bg-slate-100 rounded"
+                                  className="p-1 text-slate-600 hover:text-blue-600 hover:bg-slate-100 rounded cursor-pointer"
                                   title="Ubah Anggaran"
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
                                 </button>
                                 <button
                                   onClick={() => {
-                                    if (activeStage === 'konsep') {
-                                      deleteKonsepItem(item.id);
-                                    } else {
-                                      deleteRkasItem(item.id);
+                                    if (confirm(`Hapus anggaran "${item.uraian}"?`)) {
+                                      if (activeStage === 'konsep') {
+                                        deleteKonsepItem(item.id);
+                                      } else {
+                                        deleteRkasItem(item.id);
+                                      }
                                     }
                                   }}
-                                  className="p-1 text-slate-600 hover:text-rose-600 hover:bg-slate-100 rounded"
+                                  className="p-1 text-slate-600 hover:text-rose-600 hover:bg-slate-100 rounded cursor-pointer"
                                   title="Hapus"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -652,6 +768,19 @@ export const RkasView: React.FC = () => {
             <table className="w-full text-left text-xs border-collapse border border-slate-300 print:border-black">
               <thead className="bg-slate-100 text-slate-700 uppercase text-[10px] tracking-wider border-b border-slate-300 print:border-black font-bold">
                 <tr>
+                  <th className="px-3 py-2.5 text-center w-12 border border-slate-300 no-print">
+                    <input
+                      type="checkbox"
+                      checked={
+                        activeStage === 'konsep'
+                          ? selectedKonsepIds.length === filteredKonsepItems.length && filteredKonsepItems.length > 0
+                          : selectedFinalIds.length === filteredItems.length && filteredItems.length > 0
+                      }
+                      onChange={activeStage === 'konsep' ? toggleSelectAllKonsep : toggleSelectAllFinal}
+                      className="rounded border-slate-300 cursor-pointer"
+                      title={activeStage === 'konsep' ? 'Pilih Semua Konsep' : 'Pilih Semua Final'}
+                    />
+                  </th>
                   <th className="px-3 py-2.5 border border-slate-300 print:border-black">Kode Rekening</th>
                   <th className="px-3 py-2.5 border border-slate-300 print:border-black">Uraian Objek Belanja</th>
                   <th className="px-3 py-2.5 border border-slate-300 print:border-black">Kegiatan / Program</th>
@@ -665,6 +794,7 @@ export const RkasView: React.FC = () => {
                 {groupedByRekening.map(([kodeRek, group]) => (
                   <React.Fragment key={kodeRek}>
                     <tr className="bg-slate-100 font-bold text-slate-900 border-t border-b border-slate-300 print:border-black">
+                      <td className="border border-slate-300 no-print"></td>
                       <td className="px-3 py-2 font-mono text-purple-800 border border-slate-300 print:border-black">{kodeRek}</td>
                       <td colSpan={4} className="px-3 py-2 border border-slate-300 print:border-black">
                         {group.nama}
@@ -675,38 +805,70 @@ export const RkasView: React.FC = () => {
                       <td className="no-print border border-slate-300"></td>
                     </tr>
 
-                    {group.items.map((item) => (
-                      <tr key={item.id} className="hover:bg-slate-50 transition-colors">
-                        <td className="px-3 py-2 font-mono text-slate-600 pl-5 text-[11px] border border-slate-300 print:border-black">
-                          {item.kodeKegiatan}
-                        </td>
-                        <td className="px-3 py-2 border border-slate-300 print:border-black">
-                          <div className="font-semibold text-slate-900">{item.uraian}</div>
-                          <div className="text-[10px] text-slate-500">{item.sumberDana}</div>
-                        </td>
-                        <td className="px-3 py-2 text-slate-700 border border-slate-300 print:border-black">{item.namaKegiatan}</td>
-                        <td className="px-3 py-2 text-center font-mono border border-slate-300 print:border-black">
-                          {item.volume} {item.satuan}
-                        </td>
-                        <td className="px-3 py-2 text-right font-mono border border-slate-300 print:border-black">
-                          {formatRupiah(item.hargaSatuan)}
-                        </td>
-                        <td className="px-3 py-2 text-right font-mono font-bold text-slate-900 border border-slate-300 print:border-black">
-                          {formatRupiah(item.total)}
-                        </td>
-                        <td className="px-3 py-2 text-center no-print border border-slate-300">
-                          <button
-                            onClick={() => {
-                              setEditingItem(item);
-                              setIsModalOpen(true);
-                            }}
-                            className="p-1 text-slate-600 hover:text-blue-600 rounded"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                    {group.items.map((item) => {
+                      const isChecked = activeStage === 'konsep'
+                        ? selectedKonsepIds.includes(item.id)
+                        : selectedFinalIds.includes(item.id);
+
+                      return (
+                        <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                          <td className="px-3 py-2 text-center border border-slate-300 no-print">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => (activeStage === 'konsep' ? toggleSelectKonsep(item.id) : toggleSelectFinal(item.id))}
+                              className="rounded border-slate-300 cursor-pointer"
+                            />
+                          </td>
+                          <td className="px-3 py-2 font-mono text-slate-600 pl-5 text-[11px] border border-slate-300 print:border-black">
+                            {item.kodeKegiatan}
+                          </td>
+                          <td className="px-3 py-2 border border-slate-300 print:border-black">
+                            <div className="font-semibold text-slate-900">{item.uraian}</div>
+                            <div className="text-[10px] text-slate-500">{item.sumberDana}</div>
+                          </td>
+                          <td className="px-3 py-2 text-slate-700 border border-slate-300 print:border-black">{item.namaKegiatan}</td>
+                          <td className="px-3 py-2 text-center font-mono border border-slate-300 print:border-black">
+                            {item.volume} {item.satuan}
+                          </td>
+                          <td className="px-3 py-2 text-right font-mono border border-slate-300 print:border-black">
+                            {formatRupiah(item.hargaSatuan)}
+                          </td>
+                          <td className="px-3 py-2 text-right font-mono font-bold text-slate-900 border border-slate-300 print:border-black">
+                            {formatRupiah(item.total)}
+                          </td>
+                          <td className="px-3 py-2 text-center no-print whitespace-nowrap border border-slate-300">
+                            <div className="flex items-center justify-center gap-1.5">
+                              <button
+                                onClick={() => {
+                                  setEditingItem(item);
+                                  setIsModalOpen(true);
+                                }}
+                                className="p-1 text-slate-600 hover:text-blue-600 hover:bg-slate-100 rounded cursor-pointer"
+                                title="Ubah Anggaran"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                onClick={() => {
+                                  if (confirm(`Hapus anggaran "${item.uraian}"?`)) {
+                                    if (activeStage === 'konsep') {
+                                      deleteKonsepItem(item.id);
+                                    } else {
+                                      deleteRkasItem(item.id);
+                                    }
+                                  }
+                                }}
+                                className="p-1 text-slate-600 hover:text-rose-600 hover:bg-slate-100 rounded cursor-pointer"
+                                title="Hapus"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </React.Fragment>
                 ))}
               </tbody>
@@ -727,6 +889,7 @@ export const RkasView: React.FC = () => {
                       {b.substring(0, 3)}
                     </th>
                   ))}
+                  <th className="px-2 py-2.5 text-center no-print border border-slate-300">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-300 print:divide-black">
@@ -748,6 +911,32 @@ export const RkasView: React.FC = () => {
                         {val > 0 ? formatAngka(val) : '-'}
                       </td>
                     ))}
+                    <td className="px-2 py-2 text-center no-print whitespace-nowrap border border-slate-300">
+                      <div className="flex items-center justify-center gap-1">
+                        <button
+                          onClick={() => {
+                            setEditingItem(item);
+                            setIsModalOpen(true);
+                          }}
+                          className="p-1 text-slate-500 hover:text-blue-600 rounded cursor-pointer"
+                          title="Ubah Anggaran & Distribusi"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (confirm(`Hapus anggaran "${item.uraian}"?`)) {
+                              if (activeStage === 'konsep') deleteKonsepItem(item.id);
+                              else deleteRkasItem(item.id);
+                            }
+                          }}
+                          className="p-1 text-slate-500 hover:text-rose-600 rounded cursor-pointer"
+                          title="Hapus"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -768,6 +957,7 @@ export const RkasView: React.FC = () => {
                   <th className="px-3 py-2.5 text-right border border-slate-300 print:border-black">Triwulan 3</th>
                   <th className="px-3 py-2.5 text-right border border-slate-300 print:border-black">Triwulan 4</th>
                   <th className="px-3 py-2.5 text-right font-bold border border-slate-300 print:border-black">Total Tahunan</th>
+                  <th className="px-3 py-2.5 text-center no-print border border-slate-300">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-300 print:divide-black">
@@ -790,6 +980,32 @@ export const RkasView: React.FC = () => {
                       <td className="px-3 py-2 text-right font-mono text-slate-800 border border-slate-300 print:border-black">{formatRupiah(tw4)}</td>
                       <td className="px-3 py-2 text-right font-mono font-bold text-blue-800 border border-slate-300 print:border-black">
                         {formatRupiah(item.total)}
+                      </td>
+                      <td className="px-3 py-2 text-center no-print whitespace-nowrap border border-slate-300">
+                        <div className="flex items-center justify-center gap-1">
+                          <button
+                            onClick={() => {
+                              setEditingItem(item);
+                              setIsModalOpen(true);
+                            }}
+                            className="p-1 text-slate-500 hover:text-blue-600 rounded cursor-pointer"
+                            title="Ubah Anggaran"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => {
+                              if (confirm(`Hapus anggaran "${item.uraian}"?`)) {
+                                if (activeStage === 'konsep') deleteKonsepItem(item.id);
+                                else deleteRkasItem(item.id);
+                              }
+                            }}
+                            className="p-1 text-slate-500 hover:text-rose-600 rounded cursor-pointer"
+                            title="Hapus"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );

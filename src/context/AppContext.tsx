@@ -64,6 +64,9 @@ interface AppContextType {
   addRkasItem: (item: Omit<RKASItem, 'id'>) => void;
   updateRkasItem: (id: string, item: Partial<RKASItem>) => void;
   deleteRkasItem: (id: string) => void;
+  deleteBatchRkasItems: (ids: string[]) => void;
+  clearRkasFinal: () => void;
+  revertFinalToKonsep: (selectedIds: string[]) => void;
   importRkasItems: (items: RKASItem[], replaceAll?: boolean) => void;
   modeRkas: ModeRKAS;
   setModeRkas: (mode: ModeRKAS) => void;
@@ -73,6 +76,8 @@ interface AppContextType {
   addKonsepItem: (item: Omit<RKASItem, 'id'>) => void;
   updateKonsepItem: (id: string, item: Partial<RKASItem>) => void;
   deleteKonsepItem: (id: string) => void;
+  deleteBatchKonsepItems: (ids: string[]) => void;
+  deleteUnselectedKonsepItems: (selectedIds: string[]) => void;
   approveKonsepToFinal: (selectedIds: string[]) => void;
   approveAllKonsepToFinal: () => void;
   clearKonsepRkas: () => void;
@@ -80,8 +85,22 @@ interface AppContextType {
   // PBD: Rapor Pendidikan & RAPBS Sebelumnya
   raporPendidikanItems: RaporPendidikanItem[];
   setRaporPendidikanItems: React.Dispatch<React.SetStateAction<RaporPendidikanItem[]>>;
+  addRaporItem: (item: Omit<RaporPendidikanItem, 'id'>) => void;
+  updateRaporItem: (id: string, item: Partial<RaporPendidikanItem>) => void;
+  deleteRaporItem: (id: string) => void;
+  deleteBatchRaporItems: (ids: string[]) => void;
+  deleteUnselectedRaporItems: () => void;
+  clearRaporItems: () => void;
+
   rapbsSebelumnyaItems: RapbsSebelumnyaItem[];
   setRapbsSebelumnyaItems: React.Dispatch<React.SetStateAction<RapbsSebelumnyaItem[]>>;
+  addRapbsItem: (item: Omit<RapbsSebelumnyaItem, 'id'>) => void;
+  updateRapbsItem: (id: string, item: Partial<RapbsSebelumnyaItem>) => void;
+  deleteRapbsItem: (id: string) => void;
+  deleteBatchRapbsItems: (ids: string[]) => void;
+  deleteUnselectedRapbsItems: () => void;
+  clearRapbsItems: () => void;
+
   applyPbdToRkas: (selectedRapor: RaporPendidikanItem[], selectedRapbs: RapbsSebelumnyaItem[], replaceAll?: boolean) => void;
   clearPbdData: () => void;
 
@@ -388,12 +407,102 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setRkasItems((prev) => prev.filter((it) => it.id !== id));
   };
 
+  const deleteBatchRkasItems = (ids: string[]) => {
+    const idSet = new Set(ids);
+    setRkasItems((prev) => prev.filter((it) => !idSet.has(it.id)));
+  };
+
+  const clearRkasFinal = () => {
+    setRkasItems([]);
+  };
+
+  const revertFinalToKonsep = (selectedIds: string[]) => {
+    const idSet = new Set(selectedIds);
+    const itemsToRevert = rkasItems.filter((i) => idSet.has(i.id));
+    if (itemsToRevert.length === 0) return;
+
+    setKonsepRkasItems((prev) => {
+      const existingIds = new Set(prev.map((p) => p.id));
+      const newItems = itemsToRevert.map((item) => ({
+        ...item,
+        id: existingIds.has(item.id) ? `KONSEP-REV-${Date.now()}-${Math.random().toString(36).substring(2, 6)}` : item.id
+      }));
+      return [...prev, ...newItems];
+    });
+
+    setRkasItems((prev) => prev.filter((i) => !idSet.has(i.id)));
+  };
+
   const importRkasItems = (items: RKASItem[], replaceAll: boolean = true) => {
     if (replaceAll) {
       setRkasItems(items);
     } else {
       setRkasItems((prev) => [...prev, ...items]);
     }
+  };
+
+  // PBD: Rapor Item Management
+  const addRaporItem = (item: Omit<RaporPendidikanItem, 'id'>) => {
+    const newItem: RaporPendidikanItem = {
+      ...item,
+      id: `RAPOR-MANUAL-${Date.now()}-${Math.floor(performance.now())}-${Math.random().toString(36).substring(2, 7)}`
+    };
+    setRaporPendidikanItems((prev) => [newItem, ...prev]);
+  };
+
+  const updateRaporItem = (id: string, updated: Partial<RaporPendidikanItem>) => {
+    setRaporPendidikanItems((prev) =>
+      prev.map((it) => (it.id === id ? { ...it, ...updated } : it))
+    );
+  };
+
+  const deleteRaporItem = (id: string) => {
+    setRaporPendidikanItems((prev) => prev.filter((it) => it.id !== id));
+  };
+
+  const deleteBatchRaporItems = (ids: string[]) => {
+    const idSet = new Set(ids);
+    setRaporPendidikanItems((prev) => prev.filter((it) => !idSet.has(it.id)));
+  };
+
+  const deleteUnselectedRaporItems = () => {
+    setRaporPendidikanItems((prev) => prev.filter((it) => it.isSelected));
+  };
+
+  const clearRaporItems = () => {
+    setRaporPendidikanItems([]);
+  };
+
+  // PBD: RAPBS Item Management
+  const addRapbsItem = (item: Omit<RapbsSebelumnyaItem, 'id'>) => {
+    const newItem: RapbsSebelumnyaItem = {
+      ...item,
+      id: `RAPBS-MANUAL-${Date.now()}-${Math.floor(performance.now())}-${Math.random().toString(36).substring(2, 7)}`
+    };
+    setRapbsSebelumnyaItems((prev) => [newItem, ...prev]);
+  };
+
+  const updateRapbsItem = (id: string, updated: Partial<RapbsSebelumnyaItem>) => {
+    setRapbsSebelumnyaItems((prev) =>
+      prev.map((it) => (it.id === id ? { ...it, ...updated } : it))
+    );
+  };
+
+  const deleteRapbsItem = (id: string) => {
+    setRapbsSebelumnyaItems((prev) => prev.filter((it) => it.id !== id));
+  };
+
+  const deleteBatchRapbsItems = (ids: string[]) => {
+    const idSet = new Set(ids);
+    setRapbsSebelumnyaItems((prev) => prev.filter((it) => !idSet.has(it.id)));
+  };
+
+  const deleteUnselectedRapbsItems = () => {
+    setRapbsSebelumnyaItems((prev) => prev.filter((it) => it.isSelected));
+  };
+
+  const clearRapbsItems = () => {
+    setRapbsSebelumnyaItems([]);
   };
 
   const clearPbdData = () => {
@@ -415,6 +524,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const deleteKonsepItem = (id: string) => {
     setKonsepRkasItems((prev) => prev.filter((it) => it.id !== id));
+  };
+
+  const deleteBatchKonsepItems = (ids: string[]) => {
+    const idSet = new Set(ids);
+    setKonsepRkasItems((prev) => prev.filter((it) => !idSet.has(it.id)));
+  };
+
+  const deleteUnselectedKonsepItems = (selectedIds: string[]) => {
+    const idSet = new Set(selectedIds);
+    setKonsepRkasItems((prev) => prev.filter((it) => idSet.has(it.id)));
   };
 
   const clearKonsepRkas = () => {
@@ -730,6 +849,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         addRkasItem,
         updateRkasItem,
         deleteRkasItem,
+        deleteBatchRkasItems,
+        clearRkasFinal,
+        revertFinalToKonsep,
         importRkasItems,
         modeRkas,
         setModeRkas,
@@ -737,13 +859,27 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         addKonsepItem,
         updateKonsepItem,
         deleteKonsepItem,
+        deleteBatchKonsepItems,
+        deleteUnselectedKonsepItems,
         approveKonsepToFinal,
         approveAllKonsepToFinal,
         clearKonsepRkas,
         raporPendidikanItems,
         setRaporPendidikanItems,
+        addRaporItem,
+        updateRaporItem,
+        deleteRaporItem,
+        deleteBatchRaporItems,
+        deleteUnselectedRaporItems,
+        clearRaporItems,
         rapbsSebelumnyaItems,
         setRapbsSebelumnyaItems,
+        addRapbsItem,
+        updateRapbsItem,
+        deleteRapbsItem,
+        deleteBatchRapbsItems,
+        deleteUnselectedRapbsItems,
+        clearRapbsItems,
         applyPbdToRkas,
         clearPbdData,
         bkuTransactions,
