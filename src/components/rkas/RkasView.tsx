@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { RKASItem, ModeRKAS, SumberDana } from '../../types';
 import { formatRupiah, formatAngka, exportToExcel, NAMA_BULAN } from '../../utils/formatters';
@@ -22,11 +22,16 @@ import {
   PieChart,
   CheckCircle2,
   AlertCircle,
-  ShieldCheck
+  ShieldCheck,
+  CheckSquare,
+  Square,
+  Layers,
+  ArrowRight
 } from 'lucide-react';
 import { DigitalSignaturePdfModal } from '../common/DigitalSignaturePdfModal';
 
 type FormatTampilan = 'snp' | 'rekening' | 'distribusi' | 'rekap_triwulan';
+type StageRKAS = 'konsep' | 'final';
 
 export const RkasView: React.FC = () => {
   const {
@@ -34,11 +39,29 @@ export const RkasView: React.FC = () => {
     addRkasItem,
     updateRkasItem,
     deleteRkasItem,
+    konsepRkasItems,
+    addKonsepItem,
+    updateKonsepItem,
+    deleteKonsepItem,
+    approveKonsepToFinal,
+    approveAllKonsepToFinal,
+    clearKonsepRkas,
     modeRkas,
     setModeRkas,
     schoolProfile,
     setCurrentTab
   } = useApp();
+
+  const [activeStage, setActiveStage] = useState<StageRKAS>(() =>
+    konsepRkasItems.length > 0 ? 'konsep' : 'final'
+  );
+
+  const [selectedKonsepIds, setSelectedKonsepIds] = useState<string[]>([]);
+
+  // Keep selectedKonsepIds in sync when konsepRkasItems changes
+  useEffect(() => {
+    setSelectedKonsepIds(konsepRkasItems.map((i) => i.id));
+  }, [konsepRkasItems]);
 
   const [formatTampilan, setFormatTampilan] = useState<FormatTampilan>('snp');
   const [filterSumber, setFilterSumber] = useState<SumberDana | 'all'>('all');
@@ -47,7 +70,21 @@ export const RkasView: React.FC = () => {
   const [editingItem, setEditingItem] = useState<RKASItem | null>(null);
   const [isPdfModalOpen, setIsPdfModalOpen] = useState(false);
 
-  // Filtered RKAS Items
+  // Filtered Konsep Items
+  const filteredKonsepItems = useMemo(() => {
+    return konsepRkasItems.filter((item) => {
+      const matchSumber = filterSumber === 'all' || item.sumberDana === filterSumber;
+      const matchSearch =
+        searchTerm === '' ||
+        item.namaKegiatan.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.uraian.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.kodeRekening.includes(searchTerm) ||
+        item.namaStandar.toLowerCase().includes(searchTerm.toLowerCase());
+      return matchSumber && matchSearch;
+    });
+  }, [konsepRkasItems, filterSumber, searchTerm]);
+
+  // Filtered Final RKAS Items
   const filteredItems = useMemo(() => {
     return rkasItems.filter((item) => {
       const matchSumber = filterSumber === 'all' || item.sumberDana === filterSumber;
@@ -61,16 +98,20 @@ export const RkasView: React.FC = () => {
     });
   }, [rkasItems, filterSumber, searchTerm]);
 
+  // Active items based on stage
+  const activeItems = activeStage === 'konsep' ? filteredKonsepItems : filteredItems;
+
   // Aggregated Totals
   const totals = useMemo(() => {
-    const totalPagu = filteredItems.reduce((acc, curr) => acc + curr.total, 0);
-    const totalPegawai = filteredItems
+    const itemsToSum = activeItems;
+    const totalPagu = itemsToSum.reduce((acc, curr) => acc + curr.total, 0);
+    const totalPegawai = itemsToSum
       .filter((i) => i.kategoriBelanja === 'Belanja Pegawai')
       .reduce((acc, curr) => acc + curr.total, 0);
-    const totalBarangJasa = filteredItems
+    const totalBarangJasa = itemsToSum
       .filter((i) => i.kategoriBelanja === 'Belanja Barang dan Jasa')
       .reduce((acc, curr) => acc + curr.total, 0);
-    const totalModal = filteredItems
+    const totalModal = itemsToSum
       .filter((i) => i.kategoriBelanja === 'Belanja Modal')
       .reduce((acc, curr) => acc + curr.total, 0);
 
@@ -85,12 +126,12 @@ export const RkasView: React.FC = () => {
       pctPegawai,
       isPegawaiCompliant
     };
-  }, [filteredItems]);
+  }, [activeItems]);
 
   // Grouped by Standar SNP
   const groupedBySNP = useMemo(() => {
     const groups: { [key: string]: { nama: string; items: RKASItem[]; subtotal: number } } = {};
-    filteredItems.forEach((item) => {
+    activeItems.forEach((item) => {
       if (!groups[item.kodeStandar]) {
         groups[item.kodeStandar] = {
           nama: item.namaStandar,
@@ -102,12 +143,12 @@ export const RkasView: React.FC = () => {
       groups[item.kodeStandar].subtotal += item.total;
     });
     return Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));
-  }, [filteredItems]);
+  }, [activeItems]);
 
   // Grouped by Kode Rekening
   const groupedByRekening = useMemo(() => {
     const groups: { [key: string]: { nama: string; items: RKASItem[]; subtotal: number } } = {};
-    filteredItems.forEach((item) => {
+    activeItems.forEach((item) => {
       if (!groups[item.kodeRekening]) {
         groups[item.kodeRekening] = {
           nama: item.namaRekening,
@@ -119,7 +160,30 @@ export const RkasView: React.FC = () => {
       groups[item.kodeRekening].subtotal += item.total;
     });
     return Object.entries(groups).sort(([a], [b]) => a.localeCompare(b));
-  }, [filteredItems]);
+  }, [activeItems]);
+
+  const toggleSelectKonsep = (id: string) => {
+    setSelectedKonsepIds((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectAllKonsep = () => {
+    if (selectedKonsepIds.length === filteredKonsepItems.length) {
+      setSelectedKonsepIds([]);
+    } else {
+      setSelectedKonsepIds(filteredKonsepItems.map((i) => i.id));
+    }
+  };
+
+  const handleApproveSelected = () => {
+    if (selectedKonsepIds.length === 0) {
+      alert('Pilih minimal satu item konsep RKAS untuk dipindahkan ke RKAS Final.');
+      return;
+    }
+    approveKonsepToFinal(selectedKonsepIds);
+    setActiveStage('final');
+  };
 
   // Export Excel
   const handleExportExcel = () => {
@@ -151,8 +215,8 @@ export const RkasView: React.FC = () => {
     });
 
     exportToExcel(
-      [{ name: `RKAS_${modeRkas}_2026`, data: dataForExport }],
-      `RKAS_${schoolProfile.namaSekolah.replace(/\s+/g, '_')}_${modeRkas}_2026`
+      [{ name: `RKAS_FINAL_${modeRkas}_2026`, data: dataForExport }],
+      `RKAS_FINAL_${schoolProfile.namaSekolah.replace(/\s+/g, '_')}_${modeRkas}_2026`
     );
   };
 
@@ -174,7 +238,7 @@ export const RkasView: React.FC = () => {
             </span>
           </div>
           <p className="text-xs font-bold text-blue-950/80 mt-1">
-            Format resmi kertas kerja penganggaran BOSP ARKAS Kemendikbudristek
+            Format resmi kertas kerja penganggaran BOSP ARKAS Kemendikbudristek &amp; Konsep Verifikasi PBD
           </p>
         </div>
 
@@ -199,18 +263,112 @@ export const RkasView: React.FC = () => {
         </div>
       </div>
 
+      {/* Stage Switcher Tabs: Konsep RKAS vs RKAS Final */}
+      <div className="flex items-center justify-between bg-white p-2 rounded-xl border border-slate-200 shadow-xs no-print">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setActiveStage('konsep')}
+            className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-2 ${
+              activeStage === 'konsep'
+                ? 'bg-amber-500 text-slate-950 shadow-md ring-2 ring-amber-300'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>1. Konsep RKAS (Draft &amp; Verifikasi PBD)</span>
+            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${activeStage === 'konsep' ? 'bg-slate-950 text-amber-300' : 'bg-amber-100 text-amber-800'}`}>
+              {konsepRkasItems.length}
+            </span>
+          </button>
+
+          <button
+            onClick={() => setActiveStage('final')}
+            className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-2 ${
+              activeStage === 'final'
+                ? 'bg-blue-600 text-white shadow-md ring-2 ring-blue-300'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            <ShieldCheck className="w-4 h-4" />
+            <span>2. RKAS Final (Siap Cetak &amp; Digunakan)</span>
+            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${activeStage === 'final' ? 'bg-white text-blue-900' : 'bg-blue-100 text-blue-800'}`}>
+              {rkasItems.length}
+            </span>
+          </button>
+        </div>
+
+        {/* Quick action for Stage */}
+        <div className="flex items-center gap-2 pr-2">
+          {activeStage === 'konsep' ? (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleApproveSelected}
+                disabled={konsepRkasItems.length === 0}
+                className="px-3 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-lg transition-colors flex items-center gap-1.5 shadow-xs"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" /> Pindahkan Dicentang ke RKAS Final
+              </button>
+              <button
+                onClick={approveAllKonsepToFinal}
+                disabled={konsepRkasItems.length === 0}
+                className="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 rounded-lg transition-colors"
+              >
+                Setuju Semua
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setIsPdfModalOpen(true)}
+                disabled={rkasItems.length === 0}
+                className="px-3.5 py-1.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg shadow-xs flex items-center gap-1.5 cursor-pointer"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" /> Cetak RKAS Resmi (TTE)
+              </button>
+              <button
+                onClick={handleExportExcel}
+                disabled={rkasItems.length === 0}
+                className="px-3.5 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 disabled:opacity-50 rounded-lg transition-colors flex items-center gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5" /> Export Excel
+              </button>
+              <button
+                onClick={handlePrint}
+                disabled={rkasItems.length === 0}
+                className="px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 rounded-lg transition-colors flex items-center gap-1.5"
+              >
+                <Printer className="w-3.5 h-3.5" /> Cetak
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Konsep RKAS Explanation Banner if in konsep stage */}
+      {activeStage === 'konsep' && (
+        <div className="p-4 bg-amber-50 border border-amber-300 rounded-xl flex items-start gap-3 text-xs text-amber-950 no-print shadow-xs">
+          <Sparkles className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <div className="font-bold text-sm text-amber-900">Workflow Konsep RKAS (Verifikasi &amp; Filter PBD)</div>
+            <p className="text-amber-900/90 leading-relaxed">
+              Dokumen RAPBS &amp; Rapor Pendidikan yang diunggah otomatis tersimpan di <strong>Konsep RKAS</strong> dengan nilai pagu yang didistribusikan secara proporsional. Anda dapat melakukan verifikasi, edit, hapus, atau mencentang item yang ingin disetujui, kemudian klik tombol <strong>"Pindahkan Dicentang ke RKAS Final"</strong> agar data masuk ke RKAS Final yang siap digunakan dan dicetak resmi.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* RKAS Summary Cards with 50% Rule Indicator */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 no-print">
         {/* Total Pagu */}
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-            Total Pagu Anggaran
+            Total Pagu {activeStage === 'konsep' ? 'Konsep RKAS' : 'RKAS Final'}
           </span>
           <div className="text-xl font-bold text-slate-900 font-mono mt-2">
             {formatRupiah(totals.totalPagu)}
           </div>
           <p className="text-[11px] text-slate-500 mt-1">
-            {filteredItems.length} Rincian Kegiatan Anggaran
+            {activeItems.length} Rincian Kegiatan Anggaran
           </p>
         </div>
 
@@ -232,9 +390,12 @@ export const RkasView: React.FC = () => {
           </div>
           <div className="text-xl font-bold text-amber-700 font-mono mt-2">
             {formatRupiah(totals.totalPegawai)}
+            <span className="text-xs font-normal text-slate-500 ml-1.5 font-sans">
+              ({totals.pctPegawai.toFixed(1)}%)
+            </span>
           </div>
           <p className="text-[11px] text-slate-500 mt-1">
-            Porsi: <strong>{totals.pctPegawai.toFixed(1)}%</strong> dari total BOS
+            Batas maksimal juknis BOS 50% pagu
           </p>
         </div>
 
@@ -265,7 +426,7 @@ export const RkasView: React.FC = () => {
         </div>
       </div>
 
-      {/* Control Bar: 4 Format Views, Filter, Search, Action Buttons */}
+      {/* Control Bar: Format Views, Filter, Search, Action Buttons */}
       <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-4 no-print">
         {/* Top Row: 4 Format Tampilan Buttons */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
@@ -298,61 +459,37 @@ export const RkasView: React.FC = () => {
           {/* Action Buttons */}
           <div className="flex flex-wrap items-center gap-2 self-start lg:self-end">
             <button
-              onClick={() => setCurrentTab('rkas_pbd')}
-              className="px-3.5 py-2 text-xs font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-xs"
-              title="Perencanaan Berbasis Data: Impor dari Rapor Pendidikan dan RAPBS"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-purple-600" /> Tarik RAPBS &amp; Rapor (PBD)
-            </button>
-            <button
-              onClick={handleExportExcel}
-              className="px-3.5 py-2 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap"
-            >
-              <Download className="w-3.5 h-3.5" /> Export Excel (.xlsx)
-            </button>
-            <button
-              onClick={() => setIsPdfModalOpen(true)}
-              className="px-3.5 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-xs cursor-pointer"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" /> Export PDF (TTE Kepala Sekolah)
-            </button>
-            <button
-              onClick={handlePrint}
-              className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors flex items-center gap-1.5 whitespace-nowrap"
-            >
-              <Printer className="w-3.5 h-3.5" /> Cetak Kertas Kerja
-            </button>
-            <button
               onClick={() => {
                 setEditingItem(null);
                 setIsModalOpen(true);
               }}
-              className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 active:scale-95 rounded-lg transition-all shadow-xs flex items-center gap-1.5 whitespace-nowrap"
+              className="px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors flex items-center gap-1.5 shadow-xs whitespace-nowrap cursor-pointer"
             >
-              <Plus className="w-4 h-4" /> Tambah Anggaran
+              <Plus className="w-4 h-4" /> Tambah Manual Pagu
             </button>
           </div>
         </div>
 
         {/* Bottom Row: Search & Sumber Dana Filter */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="relative w-full sm:w-80">
-            <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+            <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
             <input
               type="text"
-              placeholder="Cari kegiatan, uraian, atau kode rekening..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg focus:outline-blue-600 bg-slate-50/50"
+              placeholder="Cari kegiatan, uraian, kode rekening..."
+              className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-medium focus:outline-blue-600"
             />
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-            <span className="text-slate-500 whitespace-nowrap">Sumber Dana:</span>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <Filter className="w-4 h-4 text-slate-500 shrink-0" />
+            <span className="text-xs text-slate-500 whitespace-nowrap">Sumber Dana:</span>
             <select
               value={filterSumber}
               onChange={(e) => setFilterSumber(e.target.value as SumberDana | 'all')}
-              className="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-medium text-slate-700"
+              className="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800"
             >
               <option value="all">Semua Sumber Dana</option>
               <option value="BOS Reguler">BOS Reguler</option>
@@ -370,7 +507,7 @@ export const RkasView: React.FC = () => {
         <div className="hidden print:block p-6">
           <KopSurat
             schoolProfile={schoolProfile}
-            judulDokumen={`RENCANA KEGIATAN DAN ANGGARAN SEKOLAH (RKAS ${modeRkas.toUpperCase()})`}
+            judulDokumen={`RENCANA KEGIATAN DAN ANGGARAN SEKOLAH (${activeStage === 'konsep' ? 'KONSEP' : 'FINAL'} RKAS ${modeRkas.toUpperCase()})`}
             periodeDokumen={`Tahun Anggaran ${schoolProfile.tahunAnggaran}`}
             sumberDana={filterSumber === 'all' ? 'Semua Sumber Dana (BOSP)' : filterSumber}
           />
@@ -382,6 +519,17 @@ export const RkasView: React.FC = () => {
             <table className="w-full text-left text-xs border-collapse border border-slate-300 print:border-black">
               <thead className="bg-slate-100 text-slate-700 uppercase text-[10px] tracking-wider border-b border-slate-300 print:border-black font-bold">
                 <tr>
+                  {activeStage === 'konsep' && (
+                    <th className="px-3 py-2.5 text-center w-12 border border-slate-300 no-print">
+                      <input
+                        type="checkbox"
+                        checked={selectedKonsepIds.length === filteredKonsepItems.length && filteredKonsepItems.length > 0}
+                        onChange={toggleSelectAllKonsep}
+                        className="rounded border-slate-300"
+                        title="Pilih Semua Konsep"
+                      />
+                    </th>
+                  )}
                   <th className="px-3 py-2.5 border border-slate-300 print:border-black">Kode</th>
                   <th className="px-3 py-2.5 border border-slate-300 print:border-black">Uraian Kegiatan &amp; Belanja</th>
                   <th className="px-3 py-2.5 border border-slate-300 print:border-black">Kode Rekening</th>
@@ -393,72 +541,106 @@ export const RkasView: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-300 print:divide-black">
-                {groupedBySNP.map(([kodeSNP, group]) => (
-                  <React.Fragment key={kodeSNP}>
-                    {/* Standar Header Row */}
-                    <tr className="bg-slate-100 font-bold text-slate-900 border-t border-b border-slate-300 print:border-black">
-                      <td className="px-3 py-2 font-mono text-blue-800 border border-slate-300 print:border-black">{kodeSNP}</td>
-                      <td colSpan={5} className="px-3 py-2 uppercase border border-slate-300 print:border-black">
-                        {group.nama}
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono text-blue-800 border border-slate-300 print:border-black">
-                        {formatRupiah(group.subtotal)}
-                      </td>
-                      <td className="no-print border border-slate-300"></td>
-                    </tr>
-
-                    {/* Standar Item Rows */}
-                    {group.items.map((item) => (
-                      <tr key={item.id} className="hover:bg-slate-50 transition-colors">
-                        <td className="px-3 py-2 font-mono text-slate-600 pl-5 border border-slate-300 print:border-black">
-                          {item.kodeKegiatan}
+                {activeItems.length === 0 ? (
+                  <tr>
+                    <td colSpan={activeStage === 'konsep' ? 9 : 8} className="px-4 py-12 text-center text-slate-500">
+                      <div className="font-semibold text-slate-800">
+                        {activeStage === 'konsep' ? 'Belum ada Konsep RKAS. Silakan upload RAPBS & Rapor Pendidikan terlebih dahulu.' : 'Belum ada RKAS Final yang disetujui.'}
+                      </div>
+                      <p className="text-xs text-slate-400 mt-1">
+                        {activeStage === 'konsep' ? 'Menu PBD: Rapor & RAPBS akan otomatis menyusun konsep anggaran di sini.' : 'Pindahkan item dari Konsep RKAS ke RKAS Final untuk melihat laporan final.'}
+                      </p>
+                    </td>
+                  </tr>
+                ) : (
+                  groupedBySNP.map(([kodeSNP, group]) => (
+                    <React.Fragment key={kodeSNP}>
+                      {/* Standar Header Row */}
+                      <tr className="bg-slate-100 font-bold text-slate-900 border-t border-b border-slate-300 print:border-black">
+                        {activeStage === 'konsep' && <td className="border border-slate-300 no-print"></td>}
+                        <td className="px-3 py-2 font-mono text-blue-800 border border-slate-300 print:border-black">{kodeSNP}</td>
+                        <td colSpan={5} className="px-3 py-2 uppercase border border-slate-300 print:border-black">
+                          {group.nama}
                         </td>
-                        <td className="px-3 py-2 border border-slate-300 print:border-black">
-                          <div className="font-semibold text-slate-900">{item.namaKegiatan}</div>
-                          <div className="text-[11px] text-slate-700 mt-0.5">{item.uraian}</div>
-                          <div className="text-[10px] text-slate-500 mt-0.5 flex items-center gap-2">
-                            <span>{item.sumberDana}</span>
-                            <span>·</span>
-                            <span>{item.kategoriBelanja}</span>
-                          </div>
+                        <td className="px-3 py-2 text-right font-mono text-blue-800 border border-slate-300 print:border-black">
+                          {formatRupiah(group.subtotal)}
                         </td>
-                        <td className="px-3 py-2 font-mono text-slate-700 border border-slate-300 print:border-black">
-                          <div>{item.kodeRekening}</div>
-                          <div className="text-[10px] text-slate-500 truncate max-w-xs">{item.namaRekening}</div>
-                        </td>
-                        <td className="px-3 py-2 text-center font-mono font-medium border border-slate-300 print:border-black">{item.volume}</td>
-                        <td className="px-3 py-2 text-slate-700 border border-slate-300 print:border-black">{item.satuan}</td>
-                        <td className="px-3 py-2 text-right font-mono text-slate-800 border border-slate-300 print:border-black">
-                          {formatRupiah(item.hargaSatuan)}
-                        </td>
-                        <td className="px-3 py-2 text-right font-mono font-bold text-slate-900 border border-slate-300 print:border-black">
-                          {formatRupiah(item.total)}
-                        </td>
-                        <td className="px-3 py-2 text-center no-print whitespace-nowrap border border-slate-300">
-                          <div className="flex items-center justify-center gap-1.5">
-                            <button
-                              onClick={() => {
-                                setEditingItem(item);
-                                setIsModalOpen(true);
-                              }}
-                              className="p-1 text-slate-600 hover:text-blue-600 hover:bg-slate-100 rounded"
-                              title="Ubah Anggaran"
-                            >
-                              <Edit2 className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              onClick={() => deleteRkasItem(item.id)}
-                              className="p-1 text-slate-600 hover:text-rose-600 hover:bg-slate-100 rounded"
-                              title="Hapus"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </td>
+                        <td className="no-print border border-slate-300"></td>
                       </tr>
-                    ))}
-                  </React.Fragment>
-                ))}
+
+                      {/* Standar Item Rows */}
+                      {group.items.map((item) => {
+                        const isSelectedKonsep = selectedKonsepIds.includes(item.id);
+
+                        return (
+                          <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                            {activeStage === 'konsep' && (
+                              <td className="px-3 py-2 text-center border border-slate-300 no-print">
+                                <input
+                                  type="checkbox"
+                                  checked={isSelectedKonsep}
+                                  onChange={() => toggleSelectKonsep(item.id)}
+                                  className="rounded border-slate-300"
+                                />
+                              </td>
+                            )}
+                            <td className="px-3 py-2 font-mono text-slate-600 pl-5 border border-slate-300 print:border-black">
+                              {item.kodeKegiatan}
+                            </td>
+                            <td className="px-3 py-2 border border-slate-300 print:border-black">
+                              <div className="font-semibold text-slate-900">{item.namaKegiatan}</div>
+                              <div className="text-[11px] text-slate-700 mt-0.5">{item.uraian}</div>
+                              <div className="text-[10px] text-slate-500 mt-0.5 flex items-center gap-2">
+                                <span>{item.sumberDana}</span>
+                                <span>·</span>
+                                <span>{item.kategoriBelanja}</span>
+                              </div>
+                            </td>
+                            <td className="px-3 py-2 font-mono text-slate-700 border border-slate-300 print:border-black">
+                              <div>{item.kodeRekening}</div>
+                              <div className="text-[10px] text-slate-500 truncate max-w-xs">{item.namaRekening}</div>
+                            </td>
+                            <td className="px-3 py-2 text-center font-mono font-medium border border-slate-300 print:border-black">{item.volume}</td>
+                            <td className="px-3 py-2 text-slate-700 border border-slate-300 print:border-black">{item.satuan}</td>
+                            <td className="px-3 py-2 text-right font-mono text-slate-800 border border-slate-300 print:border-black">
+                              {formatRupiah(item.hargaSatuan)}
+                            </td>
+                            <td className="px-3 py-2 text-right font-mono font-bold text-slate-900 border border-slate-300 print:border-black">
+                              {formatRupiah(item.total)}
+                            </td>
+                            <td className="px-3 py-2 text-center no-print whitespace-nowrap border border-slate-300">
+                              <div className="flex items-center justify-center gap-1.5">
+                                <button
+                                  onClick={() => {
+                                    setEditingItem(item);
+                                    setIsModalOpen(true);
+                                  }}
+                                  className="p-1 text-slate-600 hover:text-blue-600 hover:bg-slate-100 rounded"
+                                  title="Ubah Anggaran"
+                                >
+                                  <Edit2 className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    if (activeStage === 'konsep') {
+                                      deleteKonsepItem(item.id);
+                                    } else {
+                                      deleteRkasItem(item.id);
+                                    }
+                                  }}
+                                  className="p-1 text-slate-600 hover:text-rose-600 hover:bg-slate-100 rounded"
+                                  title="Hapus"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </React.Fragment>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -467,58 +649,58 @@ export const RkasView: React.FC = () => {
         {/* View 2: Format Kode Rekening */}
         {formatTampilan === 'rekening' && (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider border-b border-slate-200 font-bold">
+            <table className="w-full text-left text-xs border-collapse border border-slate-300 print:border-black">
+              <thead className="bg-slate-100 text-slate-700 uppercase text-[10px] tracking-wider border-b border-slate-300 print:border-black font-bold">
                 <tr>
-                  <th className="px-4 py-3">Kode Rekening</th>
-                  <th className="px-4 py-3">Uraian Objek Belanja</th>
-                  <th className="px-4 py-3">Kegiatan / Program</th>
-                  <th className="px-4 py-3 text-center">Vol</th>
-                  <th className="px-4 py-3 text-right">Harga Satuan</th>
-                  <th className="px-4 py-3 text-right">Total Anggaran</th>
-                  <th className="px-4 py-3 text-center no-print">Aksi</th>
+                  <th className="px-3 py-2.5 border border-slate-300 print:border-black">Kode Rekening</th>
+                  <th className="px-3 py-2.5 border border-slate-300 print:border-black">Uraian Objek Belanja</th>
+                  <th className="px-3 py-2.5 border border-slate-300 print:border-black">Kegiatan / Program</th>
+                  <th className="px-3 py-2.5 text-center border border-slate-300 print:border-black">Vol</th>
+                  <th className="px-3 py-2.5 text-right border border-slate-300 print:border-black">Harga Satuan</th>
+                  <th className="px-3 py-2.5 text-right border border-slate-300 print:border-black">Total Anggaran</th>
+                  <th className="px-3 py-2.5 text-center no-print border border-slate-300">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-300 print:divide-black">
                 {groupedByRekening.map(([kodeRek, group]) => (
                   <React.Fragment key={kodeRek}>
-                    <tr className="bg-slate-50/80 font-bold text-slate-900 border-t border-b border-slate-200">
-                      <td className="px-4 py-2 font-mono text-purple-700">{kodeRek}</td>
-                      <td colSpan={4} className="px-4 py-2">
+                    <tr className="bg-slate-100 font-bold text-slate-900 border-t border-b border-slate-300 print:border-black">
+                      <td className="px-3 py-2 font-mono text-purple-800 border border-slate-300 print:border-black">{kodeRek}</td>
+                      <td colSpan={4} className="px-3 py-2 border border-slate-300 print:border-black">
                         {group.nama}
                       </td>
-                      <td className="px-4 py-2 text-right font-mono text-purple-700">
+                      <td className="px-3 py-2 text-right font-mono text-purple-800 border border-slate-300 print:border-black">
                         {formatRupiah(group.subtotal)}
                       </td>
-                      <td className="no-print"></td>
+                      <td className="no-print border border-slate-300"></td>
                     </tr>
 
                     {group.items.map((item) => (
-                      <tr key={item.id} className="hover:bg-slate-50/60 transition-colors">
-                        <td className="px-4 py-2.5 font-mono text-slate-400 pl-6 text-[11px]">
+                      <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                        <td className="px-3 py-2 font-mono text-slate-600 pl-5 text-[11px] border border-slate-300 print:border-black">
                           {item.kodeKegiatan}
                         </td>
-                        <td className="px-4 py-2.5">
-                          <div className="font-semibold text-slate-800">{item.uraian}</div>
-                          <div className="text-[10px] text-slate-400">{item.sumberDana}</div>
+                        <td className="px-3 py-2 border border-slate-300 print:border-black">
+                          <div className="font-semibold text-slate-900">{item.uraian}</div>
+                          <div className="text-[10px] text-slate-500">{item.sumberDana}</div>
                         </td>
-                        <td className="px-4 py-2.5 text-slate-600">{item.namaKegiatan}</td>
-                        <td className="px-4 py-2.5 text-center font-mono">
+                        <td className="px-3 py-2 text-slate-700 border border-slate-300 print:border-black">{item.namaKegiatan}</td>
+                        <td className="px-3 py-2 text-center font-mono border border-slate-300 print:border-black">
                           {item.volume} {item.satuan}
                         </td>
-                        <td className="px-4 py-2.5 text-right font-mono">
+                        <td className="px-3 py-2 text-right font-mono border border-slate-300 print:border-black">
                           {formatRupiah(item.hargaSatuan)}
                         </td>
-                        <td className="px-4 py-2.5 text-right font-mono font-bold text-slate-900">
+                        <td className="px-3 py-2 text-right font-mono font-bold text-slate-900 border border-slate-300 print:border-black">
                           {formatRupiah(item.total)}
                         </td>
-                        <td className="px-4 py-2.5 text-center no-print">
+                        <td className="px-3 py-2 text-center no-print border border-slate-300">
                           <button
                             onClick={() => {
                               setEditingItem(item);
                               setIsModalOpen(true);
                             }}
-                            className="p-1 text-slate-500 hover:text-blue-600 rounded"
+                            className="p-1 text-slate-600 hover:text-blue-600 rounded"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
@@ -535,32 +717,32 @@ export const RkasView: React.FC = () => {
         {/* View 3: Format Distribusi 12 Bulan */}
         {formatTampilan === 'distribusi' && (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider border-b border-slate-200 font-bold">
+            <table className="w-full text-left text-xs border-collapse border border-slate-300 print:border-black">
+              <thead className="bg-slate-100 text-slate-700 uppercase text-[10px] tracking-wider border-b border-slate-300 print:border-black font-bold">
                 <tr>
-                  <th className="px-3 py-3 sticky left-0 bg-slate-100 z-10">Uraian Kegiatan</th>
-                  <th className="px-3 py-3 text-right">Pagu</th>
+                  <th className="px-3 py-2.5 sticky left-0 bg-slate-100 z-10 border border-slate-300 print:border-black">Uraian Kegiatan</th>
+                  <th className="px-3 py-2.5 text-right border border-slate-300 print:border-black">Pagu</th>
                   {NAMA_BULAN.map((b) => (
-                    <th key={b} className="px-2 py-3 text-right font-mono text-[9px]">
+                    <th key={b} className="px-2 py-2.5 text-right font-mono text-[9px] border border-slate-300 print:border-black">
                       {b.substring(0, 3)}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredItems.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="px-3 py-2.5 sticky left-0 bg-white z-10 font-medium text-slate-800 max-w-xs truncate">
+              <tbody className="divide-y divide-slate-300 print:divide-black">
+                {activeItems.map((item) => (
+                  <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                    <td className="px-3 py-2 sticky left-0 bg-white z-10 font-medium text-slate-900 max-w-xs truncate border border-slate-300 print:border-black">
                       {item.uraian}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono font-bold text-blue-700 whitespace-nowrap">
+                    <td className="px-3 py-2 text-right font-mono font-bold text-blue-800 whitespace-nowrap border border-slate-300 print:border-black">
                       {formatRupiah(item.total)}
                     </td>
                     {item.distribusiBulan.map((val, bIdx) => (
                       <td
                         key={bIdx}
-                        className={`px-2 py-2.5 text-right font-mono text-[11px] whitespace-nowrap ${
-                          val > 0 ? 'text-slate-900 font-medium bg-blue-50/30' : 'text-slate-300'
+                        className={`px-2 py-2 text-right font-mono text-[11px] whitespace-nowrap border border-slate-300 print:border-black ${
+                          val > 0 ? 'text-slate-900 font-medium bg-blue-50/40' : 'text-slate-400'
                         }`}
                       >
                         {val > 0 ? formatAngka(val) : '-'}
@@ -576,37 +758,37 @@ export const RkasView: React.FC = () => {
         {/* View 4: Format Rekapitulasi Triwulan */}
         {formatTampilan === 'rekap_triwulan' && (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider border-b border-slate-200 font-bold">
+            <table className="w-full text-left text-xs border-collapse border border-slate-300 print:border-black">
+              <thead className="bg-slate-100 text-slate-700 uppercase text-[10px] tracking-wider border-b border-slate-300 print:border-black font-bold">
                 <tr>
-                  <th className="px-4 py-3">Uraian Kegiatan</th>
-                  <th className="px-4 py-3">Kode Rekening</th>
-                  <th className="px-4 py-3 text-right">Triwulan 1</th>
-                  <th className="px-4 py-3 text-right">Triwulan 2</th>
-                  <th className="px-4 py-3 text-right">Triwulan 3</th>
-                  <th className="px-4 py-3 text-right">Triwulan 4</th>
-                  <th className="px-4 py-3 text-right font-bold">Total Tahunan</th>
+                  <th className="px-3 py-2.5 border border-slate-300 print:border-black">Uraian Kegiatan</th>
+                  <th className="px-3 py-2.5 border border-slate-300 print:border-black">Kode Rekening</th>
+                  <th className="px-3 py-2.5 text-right border border-slate-300 print:border-black">Triwulan 1</th>
+                  <th className="px-3 py-2.5 text-right border border-slate-300 print:border-black">Triwulan 2</th>
+                  <th className="px-3 py-2.5 text-right border border-slate-300 print:border-black">Triwulan 3</th>
+                  <th className="px-3 py-2.5 text-right border border-slate-300 print:border-black">Triwulan 4</th>
+                  <th className="px-3 py-2.5 text-right font-bold border border-slate-300 print:border-black">Total Tahunan</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredItems.map((item) => {
+              <tbody className="divide-y divide-slate-300 print:divide-black">
+                {activeItems.map((item) => {
                   const tw1 = (item.distribusiBulan[0] || 0) + (item.distribusiBulan[1] || 0) + (item.distribusiBulan[2] || 0);
                   const tw2 = (item.distribusiBulan[3] || 0) + (item.distribusiBulan[4] || 0) + (item.distribusiBulan[5] || 0);
                   const tw3 = (item.distribusiBulan[6] || 0) + (item.distribusiBulan[7] || 0) + (item.distribusiBulan[8] || 0);
                   const tw4 = (item.distribusiBulan[9] || 0) + (item.distribusiBulan[10] || 0) + (item.distribusiBulan[11] || 0);
 
                   return (
-                    <tr key={item.id} className="hover:bg-slate-50/60 transition-colors">
-                      <td className="px-4 py-2.5 font-medium text-slate-800">
+                    <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="px-3 py-2 font-medium text-slate-900 border border-slate-300 print:border-black">
                         <div>{item.uraian}</div>
-                        <div className="text-[10px] text-slate-400">{item.namaKegiatan}</div>
+                        <div className="text-[10px] text-slate-500">{item.namaKegiatan}</div>
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-slate-500">{item.kodeRekening}</td>
-                      <td className="px-4 py-2.5 text-right font-mono text-slate-700">{formatRupiah(tw1)}</td>
-                      <td className="px-4 py-2.5 text-right font-mono text-slate-700">{formatRupiah(tw2)}</td>
-                      <td className="px-4 py-2.5 text-right font-mono text-slate-700">{formatRupiah(tw3)}</td>
-                      <td className="px-4 py-2.5 text-right font-mono text-slate-700">{formatRupiah(tw4)}</td>
-                      <td className="px-4 py-2.5 text-right font-mono font-bold text-blue-700">
+                      <td className="px-3 py-2 font-mono text-slate-600 border border-slate-300 print:border-black">{item.kodeRekening}</td>
+                      <td className="px-3 py-2 text-right font-mono text-slate-800 border border-slate-300 print:border-black">{formatRupiah(tw1)}</td>
+                      <td className="px-3 py-2 text-right font-mono text-slate-800 border border-slate-300 print:border-black">{formatRupiah(tw2)}</td>
+                      <td className="px-3 py-2 text-right font-mono text-slate-800 border border-slate-300 print:border-black">{formatRupiah(tw3)}</td>
+                      <td className="px-3 py-2 text-right font-mono text-slate-800 border border-slate-300 print:border-black">{formatRupiah(tw4)}</td>
+                      <td className="px-3 py-2 text-right font-mono font-bold text-blue-800 border border-slate-300 print:border-black">
                         {formatRupiah(item.total)}
                       </td>
                     </tr>
@@ -627,7 +809,7 @@ export const RkasView: React.FC = () => {
             <p>NIP. {schoolProfile.kepalaSekolah.nip}</p>
           </div>
           <div>
-            <p>{schoolProfile.kabupaten}, {new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+            <p>{schoolProfile.kabupaten || 'Sentani'}, {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
             <p className="font-semibold">Bendahara BOSP</p>
             <div className="h-20"></div>
             <p className="font-bold underline">{schoolProfile.bendaharaBos.nama}</p>
@@ -636,45 +818,53 @@ export const RkasView: React.FC = () => {
         </div>
       </div>
 
-      {/* Modal Add / Edit */}
+      {/* Add / Edit Modal */}
       <RkasModal
         isOpen={isModalOpen}
         onClose={() => {
           setIsModalOpen(false);
           setEditingItem(null);
         }}
-        initialData={editingItem}
-        currentMode={modeRkas}
         onSave={(itemData) => {
           if (editingItem) {
-            updateRkasItem(editingItem.id, itemData);
+            if (activeStage === 'konsep') {
+              updateKonsepItem(editingItem.id, itemData);
+            } else {
+              updateRkasItem(editingItem.id, itemData);
+            }
           } else {
-            addRkasItem(itemData);
+            if (activeStage === 'konsep') {
+              addKonsepItem(itemData);
+            } else {
+              addRkasItem(itemData);
+            }
           }
+          setIsModalOpen(false);
+          setEditingItem(null);
         }}
+        initialData={editingItem}
+        currentMode={modeRkas}
       />
 
-      {/* TTE Official Digital Signature PDF Modal */}
+      {/* Digital Signature PDF Export Modal */}
       <DigitalSignaturePdfModal
         isOpen={isPdfModalOpen}
         onClose={() => setIsPdfModalOpen(false)}
+        title={`RKAS FINAL (${modeRkas.toUpperCase()})`}
+        subtitle={`TAHUN ANGGARAN ${schoolProfile.tahunAnggaran}`}
         schoolProfile={schoolProfile}
-        title={`RINGKASAN RENCANA KEGIATAN DAN ANGGARAN SEKOLAH (RKAS ${modeRkas})`}
-        subtitle="Dokumen Pengesahan Resmi Kertas Kerja Anggaran Satuan Pendidikan BOSP"
-        sumberDana={filterSumber === 'all' ? 'Semua Sumber Dana BOSP' : filterSumber}
-        periodLabel={`Tahun Anggaran ${schoolProfile.tahunAnggaran || 2026}`}
-        totalNominal={totals.totalPagu}
-        itemCount={filteredItems.length}
         tableHeaders={['No', 'Standar SNP', 'Kode Kegiatan', 'Uraian Kegiatan / Rekening', 'Jumlah (Rp)']}
-        tableRows={filteredItems.map((item, idx) => [
-          idx + 1,
-          `SNP ${item.kodeStandar} - ${item.namaStandar}`,
+        tableRows={rkasItems.map((item, idx) => [
+          String(idx + 1),
+          item.namaStandar,
           item.kodeKegiatan,
-          `${item.namaKegiatan}\nRek: ${item.kodeRekening} - ${item.uraian}`,
+          `${item.namaKegiatan} — ${item.uraian} (${item.kodeRekening})`,
           formatRupiah(item.total)
         ])}
+        totalNominal={totals.totalPagu}
+        itemCount={rkasItems.length}
         summaryFooter={[
-          { label: 'Total Pagu Anggaran RKAS', value: formatRupiah(totals.totalPagu) }
+          { label: 'Total Anggaran RKAS Final', value: formatRupiah(totals.totalPagu) }
         ]}
       />
     </div>

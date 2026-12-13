@@ -68,6 +68,15 @@ interface AppContextType {
   modeRkas: ModeRKAS;
   setModeRkas: (mode: ModeRKAS) => void;
 
+  // Konsep RKAS (Draft & Verifikasi Workflow)
+  konsepRkasItems: RKASItem[];
+  addKonsepItem: (item: Omit<RKASItem, 'id'>) => void;
+  updateKonsepItem: (id: string, item: Partial<RKASItem>) => void;
+  deleteKonsepItem: (id: string) => void;
+  approveKonsepToFinal: (selectedIds: string[]) => void;
+  approveAllKonsepToFinal: () => void;
+  clearKonsepRkas: () => void;
+
   // PBD: Rapor Pendidikan & RAPBS Sebelumnya
   raporPendidikanItems: RaporPendidikanItem[];
   setRaporPendidikanItems: React.Dispatch<React.SetStateAction<RaporPendidikanItem[]>>;
@@ -171,6 +180,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return stored;
   });
 
+  const [konsepRkasItems, setKonsepRkasItems] = useState<RKASItem[]>(() => {
+    return safeGetStorage<RKASItem[]>(STORAGE_KEYS.KONSEP_RKAS, []);
+  });
+
   const [modeRkas, setModeRkas] = useState<ModeRKAS>(() => {
     return safeGetStorage<ModeRKAS>(STORAGE_KEYS.MODE_RKAS, 'Murni');
   });
@@ -261,6 +274,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   useEffect(() => {
     safeSetStorage(STORAGE_KEYS.RKAS, rkasItems);
   }, [rkasItems]);
+
+  useEffect(() => {
+    safeSetStorage(STORAGE_KEYS.KONSEP_RKAS, konsepRkasItems);
+  }, [konsepRkasItems]);
 
   useEffect(() => {
     safeSetStorage(STORAGE_KEYS.RAPOR_ITEMS, raporPendidikanItems);
@@ -384,6 +401,47 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setRapbsSebelumnyaItems([]);
   };
 
+  const addKonsepItem = (item: Omit<RKASItem, 'id'>) => {
+    const newItem: RKASItem = {
+      ...item,
+      id: `KONSEP-${Date.now().toString().slice(-4)}-${Math.random().toString(36).substring(2, 6)}`
+    };
+    setKonsepRkasItems((prev) => [...prev, newItem]);
+  };
+
+  const updateKonsepItem = (id: string, item: Partial<RKASItem>) => {
+    setKonsepRkasItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...item } : it)));
+  };
+
+  const deleteKonsepItem = (id: string) => {
+    setKonsepRkasItems((prev) => prev.filter((it) => it.id !== id));
+  };
+
+  const clearKonsepRkas = () => {
+    setKonsepRkasItems([]);
+  };
+
+  const approveKonsepToFinal = (selectedIds: string[]) => {
+    const itemsToApprove = konsepRkasItems.filter((i) => selectedIds.includes(i.id));
+    if (itemsToApprove.length === 0) return;
+
+    setRkasItems((prev) => {
+      const existingIds = new Set(prev.map((p) => p.id));
+      const newItems = itemsToApprove.map((item) => ({
+        ...item,
+        id: existingIds.has(item.id) ? `RKAS-FIN-${Date.now()}-${Math.random().toString(36).substring(2, 6)}` : item.id
+      }));
+      return [...prev, ...newItems];
+    });
+
+    setKonsepRkasItems((prev) => prev.filter((i) => !selectedIds.includes(i.id)));
+  };
+
+  const approveAllKonsepToFinal = () => {
+    const allIds = konsepRkasItems.map((i) => i.id);
+    approveKonsepToFinal(allIds);
+  };
+
   const applyPbdToRkas = (
     selectedRapor: RaporPendidikanItem[],
     selectedRapbs: RapbsSebelumnyaItem[],
@@ -393,9 +451,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const harmonized = sortAndHarmonizeRkas(selectedRapor, selectedRapbs, modeRkas, targetPagu);
 
     if (replaceAll) {
-      setRkasItems(harmonized);
+      setKonsepRkasItems(harmonized);
     } else {
-      setRkasItems((prev) => [...prev, ...harmonized]);
+      setKonsepRkasItems((prev) => [...prev, ...harmonized]);
     }
     setCurrentTab('rkas');
   };
@@ -675,6 +733,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         importRkasItems,
         modeRkas,
         setModeRkas,
+        konsepRkasItems,
+        addKonsepItem,
+        updateKonsepItem,
+        deleteKonsepItem,
+        approveKonsepToFinal,
+        approveAllKonsepToFinal,
+        clearKonsepRkas,
         raporPendidikanItems,
         setRaporPendidikanItems,
         rapbsSebelumnyaItems,

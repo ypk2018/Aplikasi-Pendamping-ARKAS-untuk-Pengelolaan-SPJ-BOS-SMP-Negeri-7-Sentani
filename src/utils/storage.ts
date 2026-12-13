@@ -6,6 +6,7 @@
 export const STORAGE_KEYS = {
   PROFILE: 'spenjuspj_profile_v3',
   RKAS: 'spenjuspj_rkas_v3',
+  KONSEP_RKAS: 'spenjuspj_konsep_rkas_v3',
   BKU: 'spenjuspj_bku_v3',
   MERGED: 'spenjuspj_merged_v3',
   MODE_RKAS: 'spenjuspj_mode_rkas_v3',

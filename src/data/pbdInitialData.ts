@@ -119,7 +119,7 @@ export function sortAndHarmonizeRkas(
     const adjustedDist = item.distribusiBulan.map((val) => Math.round(val * factor));
 
     items.push({
-      id: `RKAS-RAPBS-${Date.now()}-${Math.random().toString(36).substring(2, 9)}-${idx + 1}`,
+      id: `RKAS-RAPBS-${Date.now()}-${Math.floor(performance.now())}-${Math.random().toString(36).substring(2, 11)}-${idx + 1}`,
       kodeStandar: item.kodeStandar.padStart(2, '0'),
       namaStandar: item.namaStandar,
       kodeKegiatan: item.kodeKegiatan,
@@ -151,7 +151,7 @@ export function sortAndHarmonizeRkas(
     }
 
     items.push({
-      id: `RKAS-PBD-${Date.now()}-${Math.random().toString(36).substring(2, 9)}-${idx + 1}`,
+      id: `RKAS-PBD-${Date.now()}-${Math.floor(performance.now())}-${Math.random().toString(36).substring(2, 11)}-${idx + 1}`,
       kodeStandar: arkas.kodeStandar.padStart(2, '0'),
       namaStandar: arkas.namaStandar,
       kodeKegiatan: arkas.kodeKegiatan,
@@ -314,7 +314,7 @@ export function parsePastedTextRapor(text: string): RaporPendidikanItem[] {
     const inspirasiBenahi = cols[2] || cols[cols.length - 1] || line;
 
     items.push({
-      id: `RAPOR-TEXT-${Date.now()}-${idx}`,
+      id: `RAPOR-TEXT-${Date.now()}-${Math.floor(performance.now())}-${Math.random().toString(36).substring(2, 11)}-${idx}`,
       jenisDokumen: currentJenis,
       kodeIndikator,
       namaIndikator,
@@ -519,7 +519,7 @@ export function parsePastedTextRapbs(text: string): RapbsSebelumnyaItem[] {
     const label = cols.length >= 2 && /^\d+$/.test(cols[0]) ? cols[1] : cols[0];
 
     items.push({
-      id: `RAPBS-TEXT-${Date.now()}-${idx}`,
+      id: `RAPBS-TEXT-${Date.now()}-${Math.floor(performance.now())}-${Math.random().toString(36).substring(2, 11)}-${idx}`,
       tahun: 2025,
       posBelanja: label.slice(0, 90),
       kodeStandar: isHonor ? '05' : isModal ? '06' : '08',
