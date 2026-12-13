@@ -42,7 +42,7 @@ interface NavSection {
 }
 
 export const Sidebar: React.FC = () => {
-  const { currentTab, setCurrentTab, financialSummary, arkasSyncStatus } = useApp();
+  const { currentTab, setCurrentTab, financialSummary, arkasSyncStatus, konsepRkasItems, rkasItems } = useApp();
 
   const sections: NavSection[] = [
     {
@@ -68,7 +68,13 @@ export const Sidebar: React.FC = () => {
           badge: '6 Berkas',
           badgeColor: 'amber'
         },
-        { id: 'rkas', label: 'RKAS BOS', icon: FileSpreadsheet }
+        {
+          id: 'rkas',
+          label: 'RKAS BOS',
+          icon: FileSpreadsheet,
+          badge: konsepRkasItems.length > 0 ? `${konsepRkasItems.length} Konsep` : rkasItems.length > 0 ? `${rkasItems.length} Final` : undefined,
+          badgeColor: konsepRkasItems.length > 0 ? 'amber' : 'blue'
+        }
       ]
     },
     {

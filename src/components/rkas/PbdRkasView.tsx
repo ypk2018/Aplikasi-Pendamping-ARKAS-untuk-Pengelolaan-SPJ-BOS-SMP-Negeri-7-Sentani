@@ -68,9 +68,17 @@ export const PbdRkasView: React.FC = () => {
     deleteUnselectedRapbsItems,
     clearRapbsItems,
     applyPbdToRkas,
+    syncPbdToKonsep,
     clearPbdData,
+    konsepRkasItems,
     setCurrentTab
   } = useApp();
+
+  const [autoSyncNotice, setAutoSyncNotice] = useState<{
+    show: boolean;
+    message: string;
+    count: number;
+  } | null>(null);
 
   const [activeTab, setActiveTab] = useState<'rapor' | 'rapbs' | 'integrasi' | 'himbauan_jayapura'>('integrasi');
   const [isRaporModalOpen, setIsRaporModalOpen] = useState(false);
@@ -215,6 +223,16 @@ export const PbdRkasView: React.FC = () => {
         sheetSummaries: result.sheetSummaries,
         fileName: result.fileName
       });
+      // Sinkronkan otomatis ke Konsep RKAS
+      const activeRapbs = rapbsSebelumnyaItems.filter((i) => i.isSelected);
+      const activeRapor = result.items.filter((i) => i.isSelected);
+      const harmonized = applyPbdToRkas(activeRapor, activeRapbs, true, false);
+
+      setAutoSyncNotice({
+        show: true,
+        message: `File Rapor "${result.fileName}" berhasil diunggah (${result.items.length} kegiatan). Data langsung diselaraskan & disimpan ke Konsep RKAS (${harmonized.length} kegiatan draft).`,
+        count: harmonized.length
+      });
       setActiveTab('rapor');
     } catch (err: any) {
       setUploadError(`Gagal membaca file Rapor Pendidikan: ${err?.message || 'Format tidak valid'}`);
@@ -239,6 +257,16 @@ export const PbdRkasView: React.FC = () => {
         allSheetNames: result.allSheetNames,
         sheetSummaries: result.sheetSummaries,
         fileName: result.fileName
+      });
+      // Sinkronkan otomatis ke Konsep RKAS
+      const activeRapor = raporPendidikanItems.filter((i) => i.isSelected);
+      const activeRapbs = result.items.filter((i) => i.isSelected);
+      const harmonized = applyPbdToRkas(activeRapor, activeRapbs, true, false);
+
+      setAutoSyncNotice({
+        show: true,
+        message: `File RAPBS "${result.fileName}" berhasil diunggah (${result.items.length} kegiatan). Data langsung diselaraskan & disimpan ke Konsep RKAS (${harmonized.length} kegiatan draft).`,
+        count: harmonized.length
       });
       setActiveTab('rapbs');
     } catch (err: any) {
@@ -310,10 +338,28 @@ export const PbdRkasView: React.FC = () => {
       if (pasteTarget === 'rapor') {
         const parsed = parsePastedTextRapor(pastedRawText);
         setRaporPendidikanItems(parsed);
+        const activeRapbs = rapbsSebelumnyaItems.filter((i) => i.isSelected);
+        const activeRapor = parsed.filter((i) => i.isSelected);
+        const harmonized = applyPbdToRkas(activeRapor, activeRapbs, true, false);
+
+        setAutoSyncNotice({
+          show: true,
+          message: `Teks Rapor Pendidikan berhasil diproses (${parsed.length} kegiatan). Data langsung disimpan ke Konsep RKAS (${harmonized.length} kegiatan draft).`,
+          count: harmonized.length
+        });
         setActiveTab('rapor');
       } else {
         const parsed = parsePastedTextRapbs(pastedRawText);
         setRapbsSebelumnyaItems(parsed);
+        const activeRapor = raporPendidikanItems.filter((i) => i.isSelected);
+        const activeRapbs = parsed.filter((i) => i.isSelected);
+        const harmonized = applyPbdToRkas(activeRapor, activeRapbs, true, false);
+
+        setAutoSyncNotice({
+          show: true,
+          message: `Teks RAPBS berhasil diproses (${parsed.length} kegiatan). Data langsung disimpan ke Konsep RKAS (${harmonized.length} kegiatan draft).`,
+          count: harmonized.length
+        });
         setActiveTab('rapbs');
       }
       setIsPasteModalOpen(false);
@@ -456,10 +502,11 @@ export const PbdRkasView: React.FC = () => {
             </button>
             <button
               onClick={handleApplyToRkas}
-              className="px-4 py-2.5 text-xs font-bold bg-blue-500 hover:bg-blue-400 active:scale-95 text-white rounded-xl shadow-lg transition-all flex items-center gap-2"
+              className="px-4 py-2.5 text-xs font-bold bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 rounded-xl shadow-lg transition-all flex items-center gap-2 cursor-pointer"
+              title="Buka dan verifikasi seluruh draft di Konsep RKAS"
             >
-              <Check className="w-4 h-4" />
-              Terapkan ke RKAS ({raporStats.selectedCount + rapbsStats.selectedCount} Kegiatan)
+              <Sparkles className="w-4 h-4" />
+              Buka Konsep RKAS ({konsepRkasItems.length} Kegiatan)
             </button>
           </div>
         </div>
@@ -531,6 +578,87 @@ export const PbdRkasView: React.FC = () => {
             )}
           </div>
         )}
+      </div>
+
+      {/* Auto-Sync Notification Banner upon Upload / Paste */}
+      {autoSyncNotice?.show && (
+        <div className="bg-emerald-50 border border-emerald-300 text-emerald-950 p-3.5 rounded-xl flex flex-wrap items-center justify-between gap-3 shadow-xs animate-in fade-in slide-in-from-top-2 duration-200 no-print">
+          <div className="flex items-center gap-2.5">
+            <div className="p-1.5 bg-emerald-600 text-white rounded-lg shrink-0">
+              <CheckCircle2 className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="font-bold text-xs text-emerald-900">
+                Data Otomatis Tersimpan di Konsep RKAS
+              </div>
+              <div className="text-[11px] text-emerald-800">
+                {autoSyncNotice.message}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => setCurrentTab('rkas')}
+              className="px-3 py-1.5 text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg shadow-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+            >
+              Buka Konsep RKAS ({autoSyncNotice.count}) <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={() => setAutoSyncNotice(null)}
+              className="p-1.5 text-emerald-700 hover:bg-emerald-200 rounded-lg cursor-pointer transition-colors"
+              title="Tutup pemberitahuan"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Persistent Konsep RKAS Auto-Sync Bar */}
+      <div className="bg-gradient-to-r from-amber-500/15 via-blue-500/10 to-indigo-500/10 border border-amber-300/80 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-xs no-print">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-amber-500 text-slate-950 shadow-xs shrink-0">
+            <Sparkles className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[10px] font-black uppercase tracking-wider text-amber-900 bg-amber-200/90 px-2 py-0.5 rounded">
+                SINKRONISASI KONSEP OTOMATIS: AKTIF
+              </span>
+              <span className="text-xs font-bold text-slate-800">
+                {konsepRkasItems.length > 0
+                  ? `${konsepRkasItems.length} kegiatan tersimpan di Tahap 1: Konsep RKAS`
+                  : 'Belum ada kegiatan di Konsep RKAS'}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-600 mt-0.5">
+              Setiap kali Anda upload file RAPBS atau Rapor Pendidikan, anggaran otomatis dihitung dan langsung tersimpan di <strong>Konsep RKAS</strong> untuk verifikasi, filter, edit, dan eliminasi sebelum finalisasi.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={() => {
+              const res = syncPbdToKonsep(undefined, undefined, false);
+              setAutoSyncNotice({
+                show: true,
+                message: `Berhasil menyinkronkan ulang data PBD ke Konsep RKAS (${res.length} kegiatan).`,
+                count: res.length
+              });
+            }}
+            className="px-3 py-1.5 text-xs font-semibold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
+            title="Sinkronkan ulang data tercentang ke Konsep RKAS"
+          >
+            <RefreshCw className="w-3.5 h-3.5" /> Sinkronkan Ulang
+          </button>
+          <button
+            onClick={() => setCurrentTab('rkas')}
+            className="px-3.5 py-1.5 text-xs font-bold text-slate-950 bg-amber-400 hover:bg-amber-500 rounded-lg shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            Buka Konsep RKAS ({konsepRkasItems.length}) <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
 
       {/* Workflow Tabs (Hidden in print) */}

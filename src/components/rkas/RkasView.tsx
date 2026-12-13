@@ -54,6 +54,9 @@ export const RkasView: React.FC = () => {
     modeRkas,
     setModeRkas,
     schoolProfile,
+    syncPbdToKonsep,
+    raporPendidikanItems,
+    rapbsSebelumnyaItems,
     setCurrentTab
   } = useApp();
 
@@ -63,6 +66,13 @@ export const RkasView: React.FC = () => {
 
   const [selectedKonsepIds, setSelectedKonsepIds] = useState<string[]>([]);
   const [selectedFinalIds, setSelectedFinalIds] = useState<string[]>([]);
+
+  // Auto-switch to konsep if konsep has items and final is empty
+  useEffect(() => {
+    if (konsepRkasItems.length > 0 && rkasItems.length === 0) {
+      setActiveStage('konsep');
+    }
+  }, [konsepRkasItems.length, rkasItems.length]);
 
   // Keep selectedKonsepIds in sync when konsepRkasItems changes
   useEffect(() => {
@@ -657,13 +667,42 @@ export const RkasView: React.FC = () => {
               <tbody className="divide-y divide-slate-300 print:divide-black">
                 {activeItems.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="px-4 py-12 text-center text-slate-500">
-                      <div className="font-semibold text-slate-800">
-                        {activeStage === 'konsep' ? 'Belum ada Konsep RKAS. Silakan upload RAPBS & Rapor Pendidikan terlebih dahulu.' : 'Belum ada RKAS Final yang disetujui.'}
+                    <td colSpan={9} className="px-4 py-10 text-center text-slate-500">
+                      <div className="flex flex-col items-center justify-center gap-2">
+                        <div className="p-3 bg-amber-50 text-amber-600 rounded-full">
+                          <Sparkles className="w-6 h-6" />
+                        </div>
+                        <div className="font-bold text-slate-800 text-sm">
+                          {activeStage === 'konsep' ? 'Belum ada kegiatan di Konsep RKAS' : 'Belum ada kegiatan di RKAS Final'}
+                        </div>
+                        <p className="text-xs text-slate-500 max-w-md">
+                          {activeStage === 'konsep'
+                            ? 'Setiap file RAPBS atau Rapor Pendidikan yang diupload otomatis tersimpan di Konsep RKAS ini untuk diverifikasi, diedit, dan difilter sebelum difinalisasi.'
+                            : 'Centang item yang sesuai di Tahap 1: Konsep RKAS lalu klik "Pindahkan Dicentang ke RKAS Final" untuk finalisasi dokumen cetak resmi dan TTE.'}
+                        </p>
+                        {activeStage === 'konsep' && (
+                          <div className="flex flex-wrap items-center justify-center gap-2 mt-2">
+                            {(raporPendidikanItems.length > 0 || rapbsSebelumnyaItems.length > 0) && (
+                              <button
+                                onClick={() => {
+                                  syncPbdToKonsep(undefined, undefined, false);
+                                }}
+                                className="px-3.5 py-1.5 text-xs font-bold text-slate-900 bg-amber-400 hover:bg-amber-500 rounded-lg shadow-xs flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <Sparkles className="w-3.5 h-3.5" />
+                                Sinkronkan dari Data PBD ({raporPendidikanItems.length + rapbsSebelumnyaItems.length} berkas)
+                              </button>
+                            )}
+                            <button
+                              onClick={() => setCurrentTab('rkas_pbd')}
+                              className="px-3.5 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <ArrowRight className="w-3.5 h-3.5" />
+                              Buka Menu Upload PBD (Rapor &amp; RAPBS)
+                            </button>
+                          </div>
+                        )}
                       </div>
-                      <p className="text-xs text-slate-400 mt-1">
-                        {activeStage === 'konsep' ? 'Menu PBD: Rapor & RAPBS akan otomatis menyusun konsep anggaran di sini.' : 'Pindahkan item dari Konsep RKAS ke RKAS Final untuk melihat laporan final.'}
-                      </p>
                     </td>
                   </tr>
                 ) : (

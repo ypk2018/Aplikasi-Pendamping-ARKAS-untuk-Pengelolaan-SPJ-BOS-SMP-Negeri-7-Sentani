@@ -101,7 +101,17 @@ interface AppContextType {
   deleteUnselectedRapbsItems: () => void;
   clearRapbsItems: () => void;
 
-  applyPbdToRkas: (selectedRapor: RaporPendidikanItem[], selectedRapbs: RapbsSebelumnyaItem[], replaceAll?: boolean) => void;
+  applyPbdToRkas: (
+    selectedRapor: RaporPendidikanItem[],
+    selectedRapbs: RapbsSebelumnyaItem[],
+    replaceAll?: boolean,
+    navigateToRkas?: boolean
+  ) => RKASItem[];
+  syncPbdToKonsep: (
+    customRapor?: RaporPendidikanItem[],
+    customRapbs?: RapbsSebelumnyaItem[],
+    navigateToRkas?: boolean
+  ) => RKASItem[];
   clearPbdData: () => void;
 
 
@@ -200,7 +210,26 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   });
 
   const [konsepRkasItems, setKonsepRkasItems] = useState<RKASItem[]>(() => {
-    return safeGetStorage<RKASItem[]>(STORAGE_KEYS.KONSEP_RKAS, []);
+    const stored = safeGetStorage<RKASItem[]>(STORAGE_KEYS.KONSEP_RKAS, []);
+    if (stored && stored.length > 0) {
+      return stored;
+    }
+    try {
+      const storedRapor = safeGetStorage<RaporPendidikanItem[]>(STORAGE_KEYS.RAPOR_ITEMS, []);
+      const storedRapbs = safeGetStorage<RapbsSebelumnyaItem[]>(STORAGE_KEYS.RAPBS_ITEMS, []);
+      const cleanRapor = (storedRapor || []).filter((i) => !/^RAPOR-(PRIO|KES|LAP)-\d+$/.test(i.id));
+      const cleanRapbs = (storedRapbs || []).filter((i) => !/^RAPBS-25-\d+$/.test(i.id));
+      const selRapor = cleanRapor.filter((i) => i.isSelected);
+      const selRapbs = cleanRapbs.filter((i) => i.isSelected);
+      if (selRapor.length > 0 || selRapbs.length > 0) {
+        const storedProfile = safeGetStorage<SchoolProfile | null>(STORAGE_KEYS.PROFILE, null);
+        const targetPagu = storedProfile?.paguAnggaran?.totalPaguDefinitif || storedProfile?.paguAnggaran?.paguBosReguler || 208800000;
+        return sortAndHarmonizeRkas(selRapor, selRapbs, 'Murni', targetPagu);
+      }
+    } catch (e) {
+      console.error('Error auto-initializing konsepRkasItems:', e);
+    }
+    return [];
   });
 
   const [modeRkas, setModeRkas] = useState<ModeRKAS>(() => {
@@ -564,8 +593,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const applyPbdToRkas = (
     selectedRapor: RaporPendidikanItem[],
     selectedRapbs: RapbsSebelumnyaItem[],
-    replaceAll: boolean = true
-  ) => {
+    replaceAll: boolean = true,
+    navigateToRkas: boolean = true
+  ): RKASItem[] => {
     const targetPagu = schoolProfile.paguAnggaran?.totalPaguDefinitif || schoolProfile.paguAnggaran?.paguBosReguler || 208800000;
     const harmonized = sortAndHarmonizeRkas(selectedRapor, selectedRapbs, modeRkas, targetPagu);
 
@@ -574,7 +604,20 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     } else {
       setKonsepRkasItems((prev) => [...prev, ...harmonized]);
     }
-    setCurrentTab('rkas');
+    if (navigateToRkas) {
+      setCurrentTab('rkas');
+    }
+    return harmonized;
+  };
+
+  const syncPbdToKonsep = (
+    customRapor?: RaporPendidikanItem[],
+    customRapbs?: RapbsSebelumnyaItem[],
+    navigateToRkas: boolean = false
+  ): RKASItem[] => {
+    const rapor = (customRapor !== undefined ? customRapor : raporPendidikanItems).filter((i) => i.isSelected);
+    const rapbs = (customRapbs !== undefined ? customRapbs : rapbsSebelumnyaItems).filter((i) => i.isSelected);
+    return applyPbdToRkas(rapor, rapbs, true, navigateToRkas);
   };
 
   // Recalculates running balance on all transactions sorted by date
@@ -881,6 +924,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         deleteUnselectedRapbsItems,
         clearRapbsItems,
         applyPbdToRkas,
+        syncPbdToKonsep,
         clearPbdData,
         bkuTransactions,
         addBkuTransaction,
